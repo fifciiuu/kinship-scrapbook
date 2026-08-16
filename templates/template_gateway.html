@@ -1,0 +1,191 @@
+{% extends "base.html" %} {% block head %}
+<style data-page-style="true">
+  #template-name-input {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .gateway-card {
+    background: var(--card-bg);
+    border-left: 6px dashed var(--accent);
+    padding: 50px 40px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px var(--shadow-color);
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  p {
+    color: var(--text-muted);
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 30px;
+    line-height: 1.5;
+    transition: color 0.8s ease-in-out;
+  }
+  .input-field {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 2px solid var(--accent-light);
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 16px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: "Nunito", sans-serif;
+    font-weight: 700;
+    outline: none;
+    margin-bottom: 25px;
+    transition:
+      background-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .input-field:focus {
+    border-color: var(--accent);
+  }
+  .primary-btn:active,
+  .secondary-btn:active {
+    transform: translateY(-2px) scale(0.98) !important;
+  }
+  .main-exit-btn:active {
+    transform: scale(0.95);
+  }
+</style>
+{% endblock %} {% block topbar_right %}
+<a
+  href="/"
+  class="main-exit-btn"
+  onclick="if (typeof playCloseSfx === 'function') playCloseSfx();"
+  >✕</a
+>
+{% endblock %} {% block content %}
+<div class="gateway-card">
+  <h2
+    style="
+      color: var(--accent);
+      font-weight: 900;
+      text-transform: uppercase;
+      margin-top: 0;
+      margin-bottom: 15px;
+      font-size: 28px;
+      transition: color 0.8s ease-in-out;
+    "
+  >
+    Scrapbook Collection
+  </h2>
+  <p>
+    You Have Been Invited To Clone This Scrapbook. Provide A Name For This
+    Template To Save It Into Your Scrapbook Collection.
+  </p>
+  <input
+    type="text"
+    id="template-name-input"
+    class="input-field"
+    placeholder="Template Name"
+    value="Imported Template"
+    autofocus
+  />
+  <button class="primary-btn" id="clone-btn" onclick="cloneTemplate()">
+    Save To Collection
+  </button>
+  <a href="/" class="secondary-btn" style="margin-top: 15px"
+    >Cancel And Return Home</a
+  >
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  function cloneTemplate() {
+    const btn = document.getElementById("clone-btn");
+    if (btn && btn.disabled) return;
+    if (typeof playSubmitSfx === "function") playSubmitSfx();
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "SAVING...";
+    }
+    const sourceId = "{{ owner_id }}";
+    const templateName =
+      document.getElementById("template-name-input").value.trim() ||
+      "Imported Template";
+    fetch("/api/clone_template", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sourceId: sourceId }),
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.status === "success") {
+          const newId = data.newId;
+          let collection = JSON.parse(
+            localStorage.getItem("scrapbookCollection") || "[]",
+          );
+          collection.push({ id: newId, name: templateName });
+          localStorage.setItem(
+            "scrapbookCollection",
+            JSON.stringify(collection),
+          );
+          document.cookie =
+            "user_id=" + newId + "; max-age=" + 60 * 60 * 24 * 365 + "; path=/";
+          sessionStorage.setItem("rosterAlbumIndex", 1);
+          if (typeof showToast === "function") showToast("Template Cloned.");
+          window.location.href = "/roster/" + newId;
+        } else {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Save To Collection";
+          }
+          if (typeof playErrorSfx === "function") playErrorSfx();
+          if (typeof showToast === "function")
+            showToast(data.message || "Failed to clone template.");
+        }
+      })
+      .catch(() => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Save To Collection";
+        }
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function") showToast("Network Error.");
+      });
+  }
+  if (window.gatewayKeydownHandler) {
+    document.removeEventListener("keydown", window.gatewayKeydownHandler);
+  }
+  window.gatewayKeydownHandler = function (e) {
+    const input = document.getElementById("template-name-input");
+    if (!input || !document.body.contains(input)) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      cloneTemplate();
+    }
+  };
+  document.addEventListener("keydown", window.gatewayKeydownHandler);
+  document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("template-name-input");
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  });
+</script>
+{% endblock %}

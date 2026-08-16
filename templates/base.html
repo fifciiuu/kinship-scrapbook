@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Kinship Scrapbook{% endblock %}</title>
+    <script>
+      var savedTheme =
+        window.savedTheme || localStorage.getItem("theme") || "light";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/global.css" />
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <div class="rotation-overlay" id="mobile-rotation-overlay">
+      <div class="rotation-card">
+        <div class="device-graphic-box">
+          <svg class="arrow-orbit-svg" viewBox="0 0 140 140">
+            <path
+              d="M 23 103 A 58 58 0 0 1 25 33"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="4.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 12 39 L 25 33 L 24 47"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="4.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M 117 37 A 58 58 0 0 1 115 107"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="4.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 128 101 L 115 107 L 116 93"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="4.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div class="phone-icon-wrapper">
+            <div class="phone-screen"></div>
+          </div>
+        </div>
+        <div class="rotation-hr"></div>
+        <div class="rotation-text-box">
+          <div class="bouncing-text-row">
+            <span style="--i: 1">P</span><span style="--i: 2">l</span
+            ><span style="--i: 3">e</span><span style="--i: 4">a</span
+            ><span style="--i: 5">s</span><span style="--i: 6">e</span>
+            <span style="--i: 7">&nbsp;</span>
+            <span style="--i: 8">R</span><span style="--i: 9">o</span
+            ><span style="--i: 10">t</span><span style="--i: 11">a</span
+            ><span style="--i: 12">t</span><span style="--i: 13">e</span>
+          </div>
+          <div class="bouncing-text-row sub">
+            <span style="--i: 14">Y</span><span style="--i: 15">o</span
+            ><span style="--i: 16">u</span><span style="--i: 17">r</span>
+            <span style="--i: 18">&nbsp;</span>
+            <span style="--i: 19">D</span><span style="--i: 20">e</span
+            ><span style="--i: 21">v</span><span style="--i: 22">i</span
+            ><span style="--i: 23">c</span><span style="--i: 24">e</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <svg
+      style="width: 0; height: 0; position: absolute"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <linearGradient id="heartGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="var(--accent-light)" />
+        <stop offset="100%" stop-color="var(--accent)" />
+      </linearGradient>
+    </svg>
+
+    <div class="top-bar">
+      <div class="theme-switch-wrapper" onclick="toggleTheme()">
+        <div class="theme-switch" id="theme-switch">
+          <div class="cloud cloud-1"></div>
+          <div class="cloud cloud-2"></div>
+          <div class="sun-icon"></div>
+          <div class="stars">
+            <div class="star star-1"></div>
+            <div class="star star-2"></div>
+            <div class="star star-3"></div>
+          </div>
+          <div class="moon-icon"></div>
+          <div class="switch-thumb" id="switch-thumb"></div>
+        </div>
+      </div>
+
+      <div id="topbar-center">{% block topbar_center %}{% endblock %}</div>
+
+      <div id="topbar-right">
+        {% block topbar_right %}{% block topbar_extra %}{% endblock %}{%
+        endblock %}
+      </div>
+    </div>
+
+    <main
+      id="app-content"
+      style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      "
+    >
+      <div class="title-container" id="title-wrapper">
+        <h1 aria-label="Kinship Scrapbook">
+          <span class="title-sticker s1" aria-hidden="true"></span>Kin<span
+            class="title-sticker s2"
+            aria-hidden="true"
+          ></span
+          >ship<span class="title-sticker s3" aria-hidden="true"></span>
+          Scrap<span class="title-sticker s4" aria-hidden="true"></span
+          >book<span class="title-sticker s5" aria-hidden="true"></span>
+        </h1>
+      </div>
+      {% block content %}{% endblock %}
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <div
+      class="turntable-widget"
+      id="turntable-widget"
+      onclick="openSoundModal()"
+    >
+      <div class="vinyl-record" id="turntable-record">
+        <div class="vinyl-grooves"></div>
+        <div class="vinyl-center"></div>
+      </div>
+      <div class="tone-arm"></div>
+    </div>
+
+    <div class="modal-overlay" id="soundOverlay"></div>
+
+    <script src="/static/js/global.js"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

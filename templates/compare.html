@@ -1,0 +1,1004 @@
+{% extends "base.html" %} {% block head %}
+<style data-page-style="true">
+  body {
+    padding-top: 60px !important;
+  }
+  .title-container {
+    margin-top: 10px !important;
+    margin-bottom: 15px !important;
+  }
+  .main-exit-btn {
+    width: 45px;
+    height: 45px;
+    background: var(--card-bg);
+    border: 3px solid var(--accent-light);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 900;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    transition:
+      transform 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+    z-index: var(--z-topbar-item);
+  }
+  .main-exit-btn:hover {
+    transform: scale(1.1);
+    background: var(--bg-main);
+  }
+  .main-exit-btn:active {
+    transform: scale(0.95);
+  }
+  .main-wrapper {
+    max-width: 1280px;
+    width: 100%;
+    position: relative;
+  }
+  .header-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .traversal-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 25px;
+  }
+  .nav-arrow {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 10px;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-arrow svg {
+    width: 55px;
+    height: 70px;
+    fill: var(--accent);
+    filter: drop-shadow(3px 5px 0px var(--shadow-color));
+    transition:
+      fill 0.8s ease-in-out,
+      filter 0.8s ease-in-out;
+  }
+  .nav-arrow:not(.disabled):hover {
+    transform: scale(1.1);
+  }
+  .nav-arrow:not(.disabled):active {
+    transform: scale(0.95);
+  }
+  .nav-arrow.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  #album-title {
+    margin: 0 40px;
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 32px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transition: color 0.8s ease-in-out;
+  }
+  .content-area {
+    display: flex;
+    gap: 35px;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 250px;
+    flex-shrink: 0;
+  }
+  .metric-btn {
+    background: var(--card-bg);
+    color: var(--accent);
+    border: 3px solid var(--accent-light);
+    border-left: 8px solid var(--accent);
+    padding: 16px 20px;
+    border-radius: 0 24px 24px 0;
+    font-weight: 900;
+    font-size: 16px;
+    font-family: "Nunito", sans-serif;
+    cursor: pointer;
+    box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.1);
+    text-align: left;
+    transition:
+      all 0.25s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+  }
+  .metric-btn:hover {
+    transform: translateX(8px);
+    background: var(--bg-main);
+  }
+  .metric-btn:active {
+    transform: translateX(6px) scale(0.98);
+  }
+  .metric-btn.active {
+    background: var(--btn-grad);
+    color: var(--btn-text);
+    border: 3px solid var(--card-bg);
+    border-left: 8px solid var(--title-c1);
+    box-shadow: 0 8px 20px var(--shadow-color);
+    transform: translateX(12px);
+  }
+  .chart-container {
+    flex-grow: 1;
+    background: var(--card-bg);
+    border-radius: 24px;
+    padding: 50px 45px 25px 25px;
+    box-shadow:
+      inset 0 0 50px rgba(0, 0, 0, 0.18),
+      0 12px 35px var(--shadow-color);
+    display: flex;
+    height: 570px;
+    box-sizing: border-box;
+    border-left: 6px dashed var(--accent);
+    position: relative;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .chart-container {
+    box-shadow:
+      inset 0 0 65px rgba(0, 0, 0, 0.5),
+      0 12px 35px var(--shadow-color);
+  }
+  .tape-top-right {
+    position: absolute;
+    top: -8px;
+    right: -28px;
+    transform: rotate(45deg);
+    width: 90px;
+    height: 22px;
+    background: var(--tape);
+    opacity: 0.95;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    z-index: var(--z-accent);
+    pointer-events: none;
+  }
+  .tape-bottom-left {
+    position: absolute;
+    bottom: -8px;
+    left: -28px;
+    transform: rotate(45deg);
+    width: 90px;
+    height: 22px;
+    background: var(--tape);
+    opacity: 0.95;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    z-index: var(--z-accent);
+    pointer-events: none;
+  }
+  .chart-paperclip {
+    position: absolute;
+    top: -16px;
+    left: 40px;
+    width: 32px;
+    height: 52px;
+    border: 4px solid var(--accent);
+    border-radius: 15px;
+    z-index: var(--z-accent);
+    pointer-events: none;
+  }
+  .grid-layer {
+    position: absolute;
+    top: 50px;
+    bottom: 125px;
+    left: 20px;
+    right: 45px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: var(--z-noise);
+    pointer-events: none;
+  }
+  .grid-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    transform: translateY(-50%);
+  }
+  .grid-row span {
+    width: 35px;
+    text-align: right;
+    margin-right: 15px;
+    color: var(--text-main);
+    font-weight: 900;
+    font-size: 15px;
+    transition: color 0.8s ease-in-out;
+  }
+  .grid-row .line {
+    flex-grow: 1;
+    height: 2px;
+    background: var(--accent-light);
+    border-radius: 2px;
+    opacity: 0.7;
+    transition: background-color 0.8s ease-in-out;
+  }
+  .bars-area {
+    display: flex;
+    flex-grow: 1;
+    justify-content: space-around;
+    align-items: flex-end;
+    height: 100%;
+    padding-left: 55px;
+    position: relative;
+    z-index: var(--z-noise);
+    transition:
+      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease;
+    will-change: transform, opacity;
+  }
+  .bars-area.matchup-exit {
+    transform: scale(0.95) translateY(10px);
+    opacity: 0;
+  }
+  .bar-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    width: 85px;
+  }
+  .bar-wrapper {
+    flex-grow: 1;
+    width: 100%;
+    margin-bottom: 15px;
+    position: relative;
+  }
+  .bar-value {
+    position: absolute;
+    bottom: 0%;
+    left: 50%;
+    color: var(--accent);
+    background: var(--card-bg);
+    border: 2px solid var(--accent-light);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 14px;
+    box-shadow: 0 4px 10px var(--shadow-color);
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+    transition:
+      opacity 0.3s,
+      transform 0.3s,
+      bottom 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: var(--z-accent);
+    pointer-events: none;
+  }
+  .bar-wrapper:hover .bar-value {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-18px);
+  }
+  .bar-value.is-leader-val {
+    color: #e5a017 !important;
+    border-color: #ffe57f !important;
+    box-shadow: 0 0 12px rgba(255, 229, 127, 0.65) !important;
+  }
+  .bar {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 48px;
+    background: var(--btn-grad);
+    border-radius: 14px 14px 0 0;
+    transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 4px 10px var(--shadow-color);
+    height: 0%;
+    z-index: var(--z-accent);
+    overflow: hidden;
+  }
+  .bar.aura-active {
+    box-shadow:
+      0 0 10px #fff,
+      0 0 18px var(--transcendental-glow),
+      0 0 30px var(--transcendental-glow);
+  }
+  .bar.aura-active::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100%;
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.9) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    animation: inner-glow-slide 1.2s infinite linear;
+    z-index: var(--z-noise);
+    pointer-events: none;
+  }
+  .bar.is-leader {
+    background: linear-gradient(
+      180deg,
+      #fffde6 0%,
+      #ffe57f 45%,
+      #f5c443 100%
+    ) !important;
+    box-shadow:
+      0 0 16px rgba(255, 229, 127, 0.85),
+      0 0 32px rgba(245, 196, 67, 0.45) !important;
+  }
+  .bar.is-leader::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100%;
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.95) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    animation: inner-glow-slide 1s infinite linear;
+    z-index: var(--z-noise);
+    pointer-events: none;
+  }
+  @keyframes inner-glow-slide {
+    0% {
+      top: 100%;
+    }
+    100% {
+      top: -100%;
+    }
+  }
+  .avatar-container {
+    position: relative;
+    width: 70px;
+    height: 70px;
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+    background: transparent;
+    overflow: hidden;
+    transition: box-shadow 0.3s;
+  }
+  .avatar-container.aura-active {
+    box-shadow:
+      0 0 10px var(--transcendental-glow),
+      0 0 18px #fff;
+    animation: avatarAuraPulse 2s infinite ease-in-out;
+  }
+  @keyframes avatarAuraPulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 10px var(--transcendental-glow),
+        0 0 18px #fff;
+    }
+    50% {
+      box-shadow:
+        0 0 18px var(--transcendental-glow),
+        0 0 26px #fff;
+    }
+  }
+  .avatar-container.is-leader {
+    box-shadow:
+      0 0 14px #ffe57f,
+      0 0 26px rgba(245, 196, 67, 0.5) !important;
+    animation: goldAuraPulse 2s infinite ease-in-out !important;
+  }
+  @keyframes goldAuraPulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 12px #ffe57f,
+        0 0 22px rgba(245, 196, 67, 0.4);
+    }
+    50% {
+      box-shadow:
+        0 0 20px #fffde6,
+        0 0 32px rgba(255, 229, 127, 0.75);
+    }
+  }
+  .avatar-container.aura-active::before {
+    content: "";
+    position: absolute;
+    width: 150%;
+    height: 150%;
+    background: conic-gradient(
+      transparent 70%,
+      #fff 85%,
+      var(--transcendental-glow) 100%
+    );
+    animation: rotate-border 1.5s linear infinite;
+    z-index: var(--z-noise);
+  }
+  .avatar-container.is-leader::before {
+    content: "";
+    position: absolute;
+    width: 150%;
+    height: 150%;
+    background: conic-gradient(
+      transparent 70%,
+      #fff 85%,
+      #ffe57f 100%
+    ) !important;
+    animation: rotate-border 1.2s linear infinite;
+    z-index: var(--z-noise);
+  }
+  @keyframes rotate-border {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+  .avatar-box {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    background: var(--bg-main);
+    border: 3px solid var(--accent-light);
+    border-radius: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+    z-index: var(--z-accent);
+    transition:
+      border-color 0.8s ease-in-out,
+      background-color 0.8s ease-in-out;
+  }
+  .avatar-container.aura-active .avatar-box,
+  .avatar-container.is-leader .avatar-box {
+    border-color: transparent;
+  }
+  .avatar-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .avatar-box svg {
+    width: 36px;
+    height: 36px;
+    fill: var(--accent);
+    transition: fill 0.8s ease-in-out;
+  }
+  .avatar-container.is-leader .avatar-box svg {
+    fill: #ffe082 !important;
+    filter: drop-shadow(0 0 6px rgba(255, 224, 130, 0.6));
+  }
+  .x-axis-name {
+    font-weight: 900;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-transform: uppercase;
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+      color 0.8s ease-in-out,
+      text-shadow 0.3s ease;
+  }
+  .x-axis-name.is-leader-name {
+    color: #f5c443 !important;
+    text-shadow: 0 0 8px rgba(245, 196, 67, 0.45);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-theme="dark"]) .bar-group:has(.is-leader),
+    :root:not([data-theme="dark"]) .bar-group:has(.is-leader) * {
+      cursor:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5c443' stroke='%23ffffff' stroke-width='1.5' d='M4.5 3.5l14 7-6.5 2.5-2.5 6.5z'/%3E%3Cpath fill='%23ffe57f' d='M17.5 17.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'/%3E%3C/svg%3E")
+          4 4,
+        auto !important;
+    }
+
+    [data-theme="dark"] .bar-group:has(.is-leader),
+    [data-theme="dark"] .bar-group:has(.is-leader) * {
+      cursor:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5c443' stroke='%23ffffff' stroke-width='1.5' d='M4.5 3.5l14 7-6.5 2.5-2.5 6.5z'/%3E%3Cpath fill='%23ffe57f' d='M18 14a3 3 0 1 0 3 3 2.3 2.3 0 0 1-3-3z'/%3E%3C/svg%3E")
+          4 4,
+        auto !important;
+    }
+  }
+</style>
+{% endblock %} {% block topbar_left %}
+<a
+  href="/profile/{{ owner_id }}"
+  class="topbar-nav-pill"
+  onclick="if (typeof playNavSfx === 'function') playNavSfx();"
+>
+  <div class="nav-pill-icon">
+    <svg viewBox="0 0 24 24">
+      <path
+        d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+      />
+    </svg>
+  </div>
+  <div class="nav-pill-text"><span>PROFILE</span></div>
+</a>
+{% endblock %} {% block topbar_right %}
+<a
+  href="/roster/{{ owner_id }}"
+  class="main-exit-btn"
+  id="compare-exit-btn"
+  onclick="
+    if (typeof playCloseSfx === 'function') playCloseSfx();
+    if (typeof stopTranscendentalHum === 'function') stopTranscendentalHum();
+  "
+  >✕</a
+>
+{% endblock %} {% block content %}
+<div class="main-wrapper">
+  <div class="header-row">
+    <h2
+      style="
+        color: var(--accent);
+        background: var(--card-bg);
+        border: 2px solid var(--accent-light);
+        padding: 12px 28px;
+        border-radius: 18px;
+        box-shadow: 0 4px 10px var(--shadow-color);
+        font-weight: 900;
+        text-transform: uppercase;
+        margin: 0;
+        font-size: 28px;
+        transition:
+          background-color 0.8s ease-in-out,
+          border-color 0.8s ease-in-out,
+          color 0.8s ease-in-out,
+          box-shadow 0.8s ease-in-out;
+      "
+    >
+      Friend Comparison
+    </h2>
+  </div>
+  <div class="traversal-wrapper">
+    <button
+      class="nav-arrow disabled"
+      id="prev-album-btn"
+      onclick="window.compareChangeAlbum(-1)"
+    >
+      <svg viewBox="0 0 24 24">
+        <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z" />
+      </svg>
+    </button>
+    <h2 id="album-title">ALBUM 1</h2>
+    <button
+      class="nav-arrow disabled"
+      id="next-album-btn"
+      onclick="window.compareChangeAlbum(1)"
+    >
+      <svg viewBox="0 0 24 24">
+        <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6 1.41-1.41z" />
+      </svg>
+    </button>
+  </div>
+  <div class="content-area">
+    <div class="sidebar">
+      <button
+        class="metric-btn active"
+        onclick="window.updateChart('comm_score', this)"
+      >
+        COMMUNICATION
+      </button>
+      <button
+        class="metric-btn"
+        onclick="window.updateChart('trust_score', this)"
+      >
+        TRUST
+      </button>
+      <button
+        class="metric-btn"
+        onclick="window.updateChart('support_score', this)"
+      >
+        SUPPORT
+      </button>
+      <button
+        class="metric-btn"
+        onclick="window.updateChart('values_score', this)"
+      >
+        VALUES
+      </button>
+      <button
+        class="metric-btn"
+        onclick="window.updateChart('enjoy_score', this)"
+      >
+        ENJOYMENT
+      </button>
+    </div>
+    <div class="chart-container">
+      <div class="tape-top-right"></div>
+      <div class="tape-bottom-left"></div>
+      <div class="chart-paperclip"></div>
+      <div class="grid-layer">
+        <div class="grid-row">
+          <span>10</span>
+          <div class="line"></div>
+        </div>
+        <div class="grid-row">
+          <span>7.5</span>
+          <div class="line"></div>
+        </div>
+        <div class="grid-row">
+          <span>5.0</span>
+          <div class="line"></div>
+        </div>
+        <div class="grid-row">
+          <span>2.5</span>
+          <div class="line"></div>
+        </div>
+        <div class="grid-row">
+          <span>0</span>
+          <div class="line"></div>
+        </div>
+      </div>
+      <div class="bars-area" id="bars-container"></div>
+    </div>
+  </div>
+</div>
+<script id="friends-data" type="application/json">
+  {{ friends | tojson | safe }}
+</script>
+<script id="albums-data" type="application/json">
+  {{ albums | tojson | safe }}
+</script>
+<script id="valid-albums-data" type="application/json">
+  {{ valid_albums | tojson | safe }}
+</script>
+{% endblock %} {% block scripts %}
+<script>
+  window.initComparePage = function () {
+    const ownerId = "{{ owner_id }}";
+    const friendsEl = document.getElementById("friends-data");
+    const albumsEl = document.getElementById("albums-data");
+    const validAlbumsEl = document.getElementById("valid-albums-data");
+    if (!friendsEl || !albumsEl || !validAlbumsEl) return;
+    function sanitizeString(str) {
+      if (!str || str === "None" || str === "null") return "";
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+    let friendsData = JSON.parse(friendsEl.textContent);
+    let albumNames = JSON.parse(albumsEl.textContent);
+    const validAlbumsServer = JSON.parse(validAlbumsEl.textContent).map((v) =>
+      parseInt(v, 10),
+    );
+    try {
+      const cachedF = sessionStorage.getItem("cachedFriends");
+      if (cachedF) {
+        const parsed = JSON.parse(cachedF);
+        if (Array.isArray(parsed) && parsed.length > 0) friendsData = parsed;
+      }
+      const cachedA = sessionStorage.getItem("cachedAlbums");
+      if (cachedA) albumNames = JSON.parse(cachedA);
+    } catch (e) {
+      console.error(e);
+    }
+    function hasSubmetrics(f) {
+      if (!f) return false;
+      const keys = [
+        "comm_score",
+        "trust_score",
+        "support_score",
+        "values_score",
+        "enjoy_score",
+      ];
+      return keys.some((k) => {
+        const v = f[k];
+        return (
+          v !== null &&
+          v !== undefined &&
+          v !== "" &&
+          v !== "None" &&
+          v !== "null"
+        );
+      });
+    }
+    function computeValidAlbums() {
+      const counts = {};
+      friendsData.forEach((f) => {
+        const aIdx = parseInt(f.album_index, 10) || 1;
+        if (hasSubmetrics(f)) counts[aIdx] = (counts[aIdx] || 0) + 1;
+      });
+      const computed = Object.keys(counts)
+        .filter((aIdx) => counts[aIdx] >= 2)
+        .map((aIdx) => parseInt(aIdx, 10))
+        .sort((a, b) => a - b);
+      return computed.length > 0
+        ? computed
+        : validAlbumsServer.length > 0
+          ? validAlbumsServer
+          : [1];
+    }
+    const validAlbums = computeValidAlbums();
+    const urlParams = new URLSearchParams(window.location.search);
+    let requestedAlbum =
+      parseInt(urlParams.get("album"), 10) ||
+      parseInt(sessionStorage.getItem("rosterAlbumIndex"), 10) ||
+      (validAlbums.length > 0 ? validAlbums[0] : 1);
+    let originAlbum =
+      parseInt(urlParams.get("origin"), 10) || requestedAlbum || 1;
+    const exitBtn = document.getElementById("compare-exit-btn");
+    if (exitBtn) exitBtn.href = `/roster/${ownerId}?album=${originAlbum}`;
+    let currentValidIndex = validAlbums.indexOf(requestedAlbum);
+    if (currentValidIndex === -1) currentValidIndex = 0;
+    let currentAlbumIndex =
+      validAlbums.length > 0 ? validAlbums[currentValidIndex] : requestedAlbum;
+    let activeMetricKey = "comm_score";
+    let isTransitioning = false;
+    window.closeModalWithAnimation = function (overlayId, callback) {
+      const overlay = document.getElementById(overlayId);
+      if (
+        !overlay ||
+        overlay.style.display === "none" ||
+        overlay.style.display === ""
+      ) {
+        if (callback) callback();
+        return;
+      }
+      overlay.classList.add("modal-closing");
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.classList.remove("modal-closing");
+        if (callback) callback();
+      }, 180);
+    };
+    window.renderGraph = function () {
+      const barsContainer = document.getElementById("bars-container");
+      if (!barsContainer) return;
+      barsContainer.innerHTML = "";
+      const friendsInAlbum = friendsData
+        .filter(
+          (f) =>
+            (parseInt(f.album_index, 10) || 1) === currentAlbumIndex &&
+            hasSubmetrics(f),
+        )
+        .slice(0, 12);
+      const titleEl = document.getElementById("album-title");
+      if (titleEl)
+        titleEl.textContent =
+          sanitizeString(albumNames[currentAlbumIndex]) ||
+          `ALBUM ${currentAlbumIndex}`;
+      const prevBtn = document.getElementById("prev-album-btn");
+      const nextBtn = document.getElementById("next-album-btn");
+      if (prevBtn) {
+        if (currentValidIndex <= 0) prevBtn.classList.add("disabled");
+        else prevBtn.classList.remove("disabled");
+      }
+      if (nextBtn) {
+        if (currentValidIndex >= validAlbums.length - 1)
+          nextBtn.classList.add("disabled");
+        else nextBtn.classList.remove("disabled");
+      }
+      friendsInAlbum.forEach((friend, index) => {
+        const barGroup = document.createElement("div");
+        barGroup.className = "bar-group";
+        let safeName = sanitizeString(friend.name);
+        let imageContent =
+          friend.image_data &&
+          friend.image_data !== "None" &&
+          friend.image_data !== "null"
+            ? `<img src="${friend.image_data}">`
+            : `<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.06-2.2.03-1.68 3.37-2.6 5.06-2.6s5.03.92 5.06 2.6C15.8 19.15 14.03 20 12 20z"/></svg>`;
+        barGroup.innerHTML = `<div class="bar-wrapper"><div class="bar-value" id="val-${index}">0</div><div class="bar" id="bar-${index}"></div></div><div class="avatar-container" id="avatar-container-${index}"><div class="avatar-box">${imageContent}</div></div><div class="x-axis-name" id="name-${index}">${safeName}</div>`;
+        barsContainer.appendChild(barGroup);
+      });
+      setTimeout(() => {
+        const activeBtn =
+          document.querySelector(".metric-btn.active") ||
+          document.querySelector(".metric-btn");
+        if (activeBtn) window.updateChart(activeMetricKey, activeBtn);
+      }, 50);
+    };
+    window.compareChangeAlbum = function (dir) {
+      if (isTransitioning) return;
+      let newIndex = currentValidIndex + dir;
+      if (newIndex < 0 || newIndex >= validAlbums.length) return;
+      isTransitioning = true;
+      if (dir > 0 && typeof playNextSfx === "function") playNextSfx();
+      if (dir < 0 && typeof playPrevSfx === "function") playPrevSfx();
+      const barsContainer = document.getElementById("bars-container");
+      if (barsContainer) barsContainer.classList.add("matchup-exit");
+      setTimeout(() => {
+        currentValidIndex = newIndex;
+        currentAlbumIndex = validAlbums[currentValidIndex];
+        try {
+          window.renderGraph();
+        } finally {
+          setTimeout(() => {
+            if (barsContainer) barsContainer.classList.remove("matchup-exit");
+            isTransitioning = false;
+          }, 50);
+        }
+      }, 180);
+    };
+    window.updateChart = function (metricKey, btnElement) {
+      activeMetricKey = metricKey;
+      if (typeof playTabSfx === "function") playTabSfx();
+      document
+        .querySelectorAll(".metric-btn")
+        .forEach((btn) => btn.classList.remove("active"));
+      if (btnElement) btnElement.classList.add("active");
+      const friendsInAlbum = friendsData
+        .filter(
+          (f) =>
+            (parseInt(f.album_index, 10) || 1) === currentAlbumIndex &&
+            hasSubmetrics(f),
+        )
+        .slice(0, 12);
+
+      const scores = friendsInAlbum.map((friend) => {
+        const rawVal = friend[metricKey];
+        return rawVal !== null &&
+          rawVal !== undefined &&
+          rawVal !== "" &&
+          rawVal !== "None" &&
+          rawVal !== "null"
+          ? parseFloat(rawVal)
+          : 0;
+      });
+
+      const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
+      const topScorersCount = scores.filter((s) => s === maxScore).length;
+      const isUndisputed = maxScore > 0 && topScorersCount === 1;
+
+      let goldIndex = -1;
+      const transcendentalIndices = new Set();
+
+      if (isUndisputed) {
+        goldIndex = scores.indexOf(maxScore);
+        if (maxScore > 10.0) {
+          scores.forEach((s, idx) => {
+            if (s === 10.0) transcendentalIndices.add(idx);
+          });
+        }
+      } else {
+        if (maxScore > 10.0) {
+          scores.forEach((s, idx) => {
+            if (s > 10.0) transcendentalIndices.add(idx);
+          });
+        }
+      }
+
+      let hasTranscendentalSound =
+        goldIndex !== -1 || transcendentalIndices.size > 0;
+
+      friendsInAlbum.forEach((friend, index) => {
+        const score = scores[index];
+        let percentage;
+        if (score === 0) percentage = 2.5;
+        else if (score > 10) percentage = 112;
+        else percentage = (score / 10) * 100;
+        const barElement = document.getElementById(`bar-${index}`);
+        const valElement = document.getElementById(`val-${index}`);
+        const avatarContainer = document.getElementById(
+          `avatar-container-${index}`,
+        );
+        const nameElement = document.getElementById(`name-${index}`);
+
+        if (barElement) {
+          barElement.style.height = percentage + "%";
+          if (index === goldIndex) {
+            barElement.classList.add("is-leader");
+            barElement.classList.remove("aura-active");
+          } else if (transcendentalIndices.has(index)) {
+            barElement.classList.remove("is-leader");
+            barElement.classList.add("aura-active");
+          } else {
+            barElement.classList.remove("is-leader", "aura-active");
+          }
+        }
+        if (avatarContainer) {
+          if (index === goldIndex) {
+            avatarContainer.classList.add("is-leader");
+            avatarContainer.classList.remove("aura-active");
+          } else if (transcendentalIndices.has(index)) {
+            avatarContainer.classList.remove("is-leader");
+            avatarContainer.classList.add("aura-active");
+          } else {
+            avatarContainer.classList.remove("is-leader", "aura-active");
+          }
+        }
+        if (nameElement) {
+          if (index === goldIndex) {
+            nameElement.classList.add("is-leader-name");
+          } else {
+            nameElement.classList.remove("is-leader-name");
+          }
+        }
+        if (valElement) {
+          valElement.textContent = score === 10.5 ? "10+" : score;
+          valElement.style.bottom = percentage + "%";
+          if (index === goldIndex) {
+            valElement.classList.add("is-leader-val");
+          } else {
+            valElement.classList.remove("is-leader-val");
+          }
+        }
+      });
+      if (
+        hasTranscendentalSound &&
+        typeof startTranscendentalHum === "function"
+      )
+        startTranscendentalHum();
+      else if (typeof stopTranscendentalHum === "function")
+        stopTranscendentalHum();
+    };
+    if (window.compareKeydownHandler) {
+      document.removeEventListener("keydown", window.compareKeydownHandler);
+    }
+    window.compareKeydownHandler = function (e) {
+      const barsContainer = document.getElementById("bars-container");
+      if (!barsContainer || !document.body.contains(barsContainer)) return;
+      const metricKeys = [
+        "comm_score",
+        "trust_score",
+        "support_score",
+        "values_score",
+        "enjoy_score",
+      ];
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (typeof stopTranscendentalHum === "function")
+          stopTranscendentalHum();
+        const exitBtn = document.getElementById("compare-exit-btn");
+        if (exitBtn) exitBtn.click();
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        let currentIdx = metricKeys.indexOf(activeMetricKey);
+        if (currentIdx === -1) currentIdx = 0;
+        if (e.key === "ArrowUp") {
+          currentIdx = (currentIdx - 1 + metricKeys.length) % metricKeys.length;
+        } else {
+          currentIdx = (currentIdx + 1) % metricKeys.length;
+        }
+        const targetKey = metricKeys[currentIdx];
+        const btn = document.querySelector(
+          `.metric-btn[onclick*="${targetKey}"]`,
+        );
+        if (btn) {
+          if (typeof playClickSfx === "function") playClickSfx();
+          window.updateChart(targetKey, btn);
+        }
+      }
+    };
+    document.addEventListener("keydown", window.compareKeydownHandler);
+    if (validAlbums.length > 0) window.renderGraph();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", window.initComparePage);
+  } else {
+    window.initComparePage();
+  }
+</script>
+{% endblock %}

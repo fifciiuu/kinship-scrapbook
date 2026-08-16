@@ -1,0 +1,1222 @@
+{% extends "base.html" %} {% block head %}
+<link
+  href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"
+  rel="stylesheet"
+/>
+<style data-page-style="true">
+  #edit-display-name,
+  #edit-bio {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  body {
+    padding-top: 90px !important;
+  }
+  .title-container {
+    margin-top: 10px !important;
+    margin-bottom: 30px !important;
+    transform: rotate(-1.5deg) !important;
+  }
+  .main-exit-btn {
+    width: 50px;
+    height: 50px;
+    background: var(--card-bg);
+    border: 3px solid var(--accent-light);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 900;
+    box-shadow: 0 4px 10px var(--shadow-color);
+    transition:
+      transform 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+    z-index: var(--z-topbar-item);
+    cursor: pointer;
+  }
+  .main-exit-btn:hover {
+    transform: scale(1.1);
+    background: var(--bg-main);
+  }
+  .main-exit-btn:active {
+    transform: scale(0.95);
+  }
+  .profile-container {
+    background: var(--card-bg);
+    border-left: 6px dashed var(--accent);
+    padding: 35px 40px;
+    border-radius: 28px;
+    box-shadow: 0 15px 40px var(--shadow-color);
+    width: 100%;
+    max-width: 1120px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+    margin-bottom: 40px;
+  }
+  .profile-columns-layout {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 25px;
+    width: 100%;
+  }
+  @media (max-width: 920px) {
+    .profile-columns-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .profile-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .header-card {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    background: var(--bg-main);
+    border: 3px solid var(--accent-light);
+    border-radius: 20px;
+    padding: 18px 24px;
+    position: relative;
+    box-shadow: 0 6px 18px var(--shadow-color);
+  }
+  .avatar-polaroid {
+    position: relative;
+    width: 100px;
+    height: 124px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 7px 7px 22px 7px;
+    box-sizing: border-box;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    transform: rotate(-2.5deg);
+    transition: transform 0.3s ease;
+  }
+  .avatar-polaroid:hover {
+    transform: rotate(0deg) scale(1.05);
+  }
+  .polaroid-tape-profile {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%) rotate(1deg);
+    width: 55px;
+    height: 18px;
+    background: var(--tape);
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    opacity: 0.95;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    z-index: var(--z-accent);
+    pointer-events: none;
+  }
+  .avatar-img-box {
+    width: 100%;
+    height: 88px;
+    background: var(--bg-main);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid #eee;
+  }
+  .avatar-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .avatar-img-box svg {
+    width: 48px;
+    height: 48px;
+    fill: var(--accent);
+    flex-shrink: 0;
+    display: block;
+    margin: auto;
+  }
+  .user-info-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-grow: 1;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .profile-name {
+    margin: 0;
+    font-family: "Chewy", system-ui;
+    font-size: 32px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    line-height: 1.15;
+    text-align: left;
+  }
+  .profile-bio {
+    margin: 0;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.35;
+    text-align: left;
+  }
+  .edit-profile-btn {
+    align-self: flex-start;
+    margin-top: 6px;
+    background: var(--card-bg);
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-weight: 900;
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      background-color 0.2s ease;
+  }
+  .edit-profile-btn:hover {
+    transform: translateY(-2px);
+    background: var(--accent-light);
+  }
+  .edit-profile-btn:active {
+    transform: translateY(0) scale(0.96);
+  }
+  .streak-section {
+    background: var(--bg-main);
+    border: 3px solid var(--accent-light);
+    border-radius: 20px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 6px 18px var(--shadow-color);
+  }
+  .streak-badge-wrapper {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+  .streak-badge {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    transition:
+      transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.3s ease,
+      background 0.3s ease;
+  }
+  .streak-badge:hover {
+    transform: scale(1.1) rotate(3deg);
+  }
+  .streak-badge:active {
+    transform: scale(0.95) rotate(0deg);
+  }
+  .badge-tier-0 {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 3px solid var(--accent);
+    font-size: 26px;
+    box-shadow:
+      0 6px 16px var(--shadow-color),
+      inset 0 0 10px var(--accent-light);
+  }
+  .badge-tier-3 {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffe500, #ffaa00);
+    border: 3px solid #fff;
+    font-size: 28px;
+    box-shadow:
+      0 0 14px #ffe500,
+      0 8px 20px var(--shadow-color);
+  }
+  .badge-tier-7 {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff9900, #ff5500);
+    border: 3px solid #fff;
+    font-size: 30px;
+    box-shadow:
+      0 0 18px #ff5500,
+      0 8px 20px var(--shadow-color);
+  }
+  .badge-tier-14 {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #00f2fe, #4facfe);
+    border: 4px solid #fff;
+    font-size: 32px;
+    box-shadow:
+      0 0 20px #00f2fe,
+      0 8px 20px var(--shadow-color);
+  }
+  .badge-tier-25 {
+    width: 76px;
+    height: 76px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #ff0844, #ffb199);
+    border: 4px solid #fff;
+    font-size: 34px;
+    box-shadow:
+      0 0 24px #ff0844,
+      0 8px 20px var(--shadow-color);
+  }
+  .badge-tier-50 {
+    width: 82px;
+    height: 82px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #b224ef, #7579ff);
+    border: 4px solid #fff;
+    font-size: 38px;
+    box-shadow:
+      0 0 28px #b224ef,
+      0 8px 20px var(--shadow-color);
+  }
+  .badge-tier-100-purple {
+    width: 88px;
+    height: 88px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #8a2387, #e94057, #f27121);
+    border: 4px solid #fff;
+    font-size: 42px;
+    box-shadow:
+      0 0 32px #e94057,
+      0 8px 20px var(--shadow-color);
+    animation: pulseTrans 2s infinite alternate;
+  }
+  .badge-tier-100-pink {
+    width: 88px;
+    height: 88px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #ff6b8b, #ff85a2, #ffd6e7);
+    border: 4px solid #fff;
+    font-size: 42px;
+    box-shadow:
+      0 0 32px #ff6b8b,
+      0 8px 20px var(--shadow-color);
+    animation: pulseTrans 2s infinite alternate;
+  }
+  @keyframes pulseTrans {
+    0% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.8));
+    }
+    100% {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 18px rgba(255, 255, 255, 1));
+    }
+  }
+  .streak-badge.broken-gray {
+    background: var(--card-bg) !important;
+    font-size: 28px !important;
+    border: 3px solid #ff3366 !important;
+    box-shadow:
+      0 0 0 4px rgba(255, 51, 102, 0.25),
+      0 0 15px #ff3366 !important;
+    animation: brokenPulse 1.2s infinite ease-in-out !important;
+  }
+  @keyframes brokenPulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 3px rgba(255, 51, 102, 0.3),
+        0 0 12px #ff3366;
+    }
+    50% {
+      box-shadow:
+        0 0 0 6px rgba(255, 0, 51, 0.5),
+        0 0 22px #ff0033;
+    }
+  }
+  .floating-tooltip {
+    position: absolute;
+    bottom: -32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card-bg);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 11px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+    box-shadow: 0 4px 10px var(--shadow-color);
+    z-index: var(--z-accent);
+  }
+  .streak-badge-wrapper:hover .floating-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(2px);
+  }
+  .streak-stats-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: right;
+  }
+  .streak-title-text {
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--accent);
+  }
+  .streak-sub-text {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .radar-section {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    background: var(--bg-main);
+    border: 3px solid var(--accent-light);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 6px 18px var(--shadow-color);
+    align-items: center;
+  }
+  @media (max-width: 768px) {
+    .radar-section {
+      grid-template-columns: 1fr;
+    }
+  }
+  .radar-canvas-container {
+    width: 100%;
+    height: 270px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .radar-scores-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .radar-metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card-bg);
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 2px solid var(--accent-light);
+  }
+  .radar-label {
+    font-weight: 900;
+    font-size: 12px;
+    color: var(--text-main);
+  }
+  .radar-val {
+    font-weight: 900;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  .vibe-banner {
+    background: var(--btn-grad);
+    color: var(--btn-text);
+    padding: 10px;
+    border-radius: 14px;
+    text-align: center;
+    font-weight: 900;
+    font-size: 16px;
+    margin-top: 4px;
+    box-shadow: 0 4px 12px var(--shadow-color);
+  }
+  .profile-right-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    height: 100%;
+    justify-content: space-between;
+  }
+  .stat-box {
+    background: var(--bg-main);
+    border: 2px dashed var(--accent);
+    border-radius: 18px;
+    padding: 20px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 6px 15px var(--shadow-color);
+    flex: 1;
+    transition: transform 0.3s ease;
+  }
+  .stat-box:hover {
+    transform: translateY(-4px);
+  }
+  .stat-num {
+    font-family: "Chewy", system-ui;
+    font-size: 38px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-weight: 900;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .avatar-upload-box {
+    width: 110px;
+    height: 110px;
+    background: var(--bg-main);
+    border: 4px dashed var(--accent);
+    border-radius: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 50px;
+    color: var(--accent);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 18px;
+    transition:
+      transform 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .avatar-upload-box:hover {
+    transform: scale(1.05);
+    background: var(--accent-light);
+  }
+  .avatar-upload-box:active {
+    transform: scale(0.96);
+  }
+  .avatar-upload-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(2px) brightness(0.8);
+    transition: filter 0.3s;
+  }
+  .pencil-overlay-badge {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .pencil-overlay-badge svg {
+    width: 32px;
+    height: 32px;
+    fill: #ffffff !important;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+  }
+  .edit-field-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .edit-field-label {
+    font-weight: 900;
+    font-size: 12px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    align-self: flex-start;
+  }
+  .edit-input-styled {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 2px solid var(--accent-light);
+    box-sizing: border-box;
+    font-size: 14px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: "Nunito", sans-serif;
+    font-weight: 700;
+    outline: none;
+    transition:
+      background-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      border-color 0.3s ease;
+  }
+  .edit-input-styled:focus {
+    border-color: var(--accent);
+  }
+  textarea.edit-input-styled {
+    resize: none;
+    height: 75px;
+    line-height: 1.4;
+  }
+  .cropper-container {
+    width: 100%;
+    height: 220px;
+    background: #333;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 15px;
+  }
+  .danger-btn:active,
+  .success-btn:active {
+    transform: translateY(0) scale(0.97);
+  }
+</style>
+{% endblock %} {% block topbar_right %}
+<a
+  href="/"
+  class="main-exit-btn"
+  onclick="if (typeof playCloseSfx === 'function') playCloseSfx();"
+  >✕</a
+>
+{% endblock %} {% block content %}
+<div class="profile-container">
+  <div class="profile-columns-layout">
+    <div class="profile-left-col">
+      <div class="header-card">
+        <div class="avatar-polaroid">
+          <div class="polaroid-tape-profile"></div>
+          <div class="avatar-img-box" id="main-avatar-box">
+            {% if profile.avatar_data %}
+            <img src="{{ profile.avatar_data }}" />
+            {% else %}
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.06-2.2.03-1.68 3.37-2.6 5.06-2.6s5.03.92 5.06 2.6C15.8 19.15 14.03 20 12 20z"
+              />
+            </svg>
+            {% endif %}
+          </div>
+        </div>
+        <div class="user-info-box">
+          <h1 class="profile-name">{{ profile.display_name }}</h1>
+          <p class="profile-bio">
+            {% if profile.bio %}"{{ profile.bio }}"{% else %}<span
+              style="font-style: italic; opacity: 0.6"
+              >(No bio provided. Truly mysterious.)</span
+            >{% endif %}
+          </p>
+          <button
+            class="edit-profile-btn"
+            onclick="window.openProfileEditModal()"
+          >
+            ✏️ Edit Profile
+          </button>
+        </div>
+      </div>
+      <div class="streak-section">
+        <div class="streak-badge-wrapper" onclick="window.handleStreakClick()">
+          {% set streak = profile.current_streak %} {% set is_broken =
+          profile.streak_needs_restore %} {% set pref_color =
+          profile.streak_color_pref or 'purple' %} {% set badge_class =
+          "badge-tier-0" %} {% if streak >= 100 %}{% set badge_class =
+          "badge-tier-100-" ~ pref_color %} {% elif streak >= 50 %}{% set
+          badge_class = "badge-tier-50" %} {% elif streak >= 25 %}{% set
+          badge_class = "badge-tier-25" %} {% elif streak >= 14 %}{% set
+          badge_class = "badge-tier-14" %} {% elif streak >= 7 %}{% set
+          badge_class = "badge-tier-7" %} {% elif streak >= 3 %}{% set
+          badge_class = "badge-tier-3" %} {% endif %}
+          <div
+            class="streak-badge {{ badge_class }} {% if is_broken %}broken-gray{% endif %}"
+          >
+            🔥
+          </div>
+          <div class="floating-tooltip">
+            {% if is_broken %}Tap to revive{% elif streak >= 100 %}Tap to toggle
+            color{% else %}Check in daily to survive{% endif %}
+          </div>
+        </div>
+        <div class="streak-stats-col">
+          <div class="streak-title-text">
+            Current Streak: {{ profile.current_streak }} {% if
+            profile.current_streak == 1 %}Day{% else %}Days{% endif %}
+          </div>
+          <div class="streak-sub-text">
+            Max Record: {{ profile.max_streak }} {% if profile.max_streak == 1
+            %}Day{% else %}Days{% endif %}
+          </div>
+          <div class="streak-sub-text">
+            Restores Remaining: {{ profile.streak_restores_left }}
+          </div>
+        </div>
+      </div>
+      <div class="radar-section">
+        <div class="radar-canvas-container">
+          <canvas id="radarCanvas" width="310" height="260"></canvas>
+        </div>
+        <div class="radar-scores-box">
+          <div class="radar-metric-row">
+            <span class="radar-label">Communication</span
+            ><span class="radar-val"
+              >{{ "%.1f"|format(profile.radar.comm) }} / 10.5</span
+            >
+          </div>
+          <div class="radar-metric-row">
+            <span class="radar-label">Trust</span
+            ><span class="radar-val"
+              >{{ "%.1f"|format(profile.radar.trust) }} / 10.5</span
+            >
+          </div>
+          <div class="radar-metric-row">
+            <span class="radar-label">Support</span
+            ><span class="radar-val"
+              >{{ "%.1f"|format(profile.radar.support) }} / 10.5</span
+            >
+          </div>
+          <div class="radar-metric-row">
+            <span class="radar-label">Values</span
+            ><span class="radar-val"
+              >{{ "%.1f"|format(profile.radar['values']) }} / 10.5</span
+            >
+          </div>
+          <div class="radar-metric-row">
+            <span class="radar-label">Enjoyment</span
+            ><span class="radar-val"
+              >{{ "%.1f"|format(profile.radar.enjoy) }} / 10.5</span
+            >
+          </div>
+          <div class="vibe-banner">
+            Overall Vibe: {{ profile.overall_vibe }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="profile-right-sidebar">
+      <div class="stat-box">
+        <div class="stat-num">{{ profile.stats.friends_count }}</div>
+        <div class="stat-label">Friends Logged</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">{{ profile.stats.albums_count }}</div>
+        <div class="stat-label">Albums Created</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">{{ profile.stats.transcendental_count }}</div>
+        <div class="stat-label">Transcendental Bonds</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">{{ profile.stats.ratings_count }}</div>
+        <div class="stat-label">Ratings Received</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="editProfileOverlay">
+  <div class="edit-modal" style="width: 440px">
+    <div class="close-modal-btn" onclick="window.closeProfileEditModal()">
+      ✕
+    </div>
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        margin-bottom: 20px;
+        font-weight: 900;
+        font-size: 24px;
+      "
+    >
+      EDIT PROFILE
+    </h3>
+    <div
+      class="avatar-upload-box"
+      id="profile-modal-img-prev"
+      onclick="document.getElementById('profile-file-input').click()"
+    >
+      {% if profile.avatar_data %}
+      <img src="{{ profile.avatar_data }}" />
+      <div class="pencil-overlay-badge">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+          />
+        </svg>
+      </div>
+      {% else %}+{% endif %}
+    </div>
+    <input
+      type="file"
+      id="profile-file-input"
+      accept="image/*"
+      style="display: none"
+      onchange="window.handleProfilePhotoSelect(event)"
+    />
+    <div class="edit-field-group">
+      <label class="edit-field-label">Display Name (1-20 characters)</label>
+      <input
+        type="text"
+        id="edit-display-name"
+        class="edit-input-styled"
+        maxlength="20"
+        placeholder="Scrapbook Owner"
+        value="{{ profile.display_name }}"
+      />
+    </div>
+    <div class="edit-field-group">
+      <label class="edit-field-label">Bio (Optional)</label>
+      <textarea
+        id="edit-bio"
+        class="edit-input-styled"
+        maxlength="150"
+        placeholder="Capturing memory snapshots"
+      >
+{{ profile.bio }}</textarea
+      >
+    </div>
+    <div style="display: flex; gap: 12px; width: 100%; margin-top: 10px">
+      <button
+        class="danger-btn"
+        style="flex: 1"
+        onclick="window.removeProfilePhoto()"
+      >
+        Remove Photo
+      </button>
+      <button
+        class="success-btn"
+        id="save-profile-btn"
+        style="flex: 1; margin: 0"
+        onclick="window.saveProfileChanges()"
+      >
+        SAVE CHANGES
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay stacked-backdrop" id="profileCropOverlay">
+  <div class="edit-modal" style="width: 380px">
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+      "
+    >
+      Crop Photo
+    </h3>
+    <div class="cropper-container">
+      <img
+        id="profile-cropper-img"
+        src=""
+        style="max-width: 100%; display: block"
+      />
+    </div>
+    <div class="edit-buttons" style="margin-top: 0">
+      <button class="danger-btn" onclick="window.closeProfileCropModal()">
+        CANCEL
+      </button>
+      <button class="success-btn" onclick="window.applyProfileCrop()">
+        CROP
+      </button>
+    </div>
+  </div>
+</div>
+<script id="radar-data" type="application/json">
+  {{ profile.radar | tojson | safe }}
+</script>
+{% endblock %} {% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+  (() => {
+    document.querySelectorAll(".modal-overlay").forEach((modal) => {
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+    });
+
+    const userId = "{{ owner_id }}";
+    const streak = parseInt("{{ profile.current_streak }}") || 1;
+    const isBroken = "{{ profile.streak_needs_restore }}" === "1";
+    const initialAvatarData = "{{ profile.avatar_data or '' }}";
+    const radarDataEl = document.getElementById("radar-data");
+    let newAvatarData = null;
+    let imageAction = "keep";
+    let cropper = null;
+    let radarScores = { comm: 0, trust: 0, support: 0, values: 0, enjoy: 0 };
+    try {
+      radarScores = JSON.parse(radarDataEl.textContent);
+    } catch (e) {}
+
+    function setParentModalBackdrop(isStacked) {
+      const editOverlay = document.getElementById("editProfileOverlay");
+      if (editOverlay) {
+        if (isStacked) editOverlay.classList.add("stacked-backdrop");
+        else editOverlay.classList.remove("stacked-backdrop");
+      }
+    }
+
+    window.closeModalWithAnimation = function (overlayId, callback) {
+      const overlay = document.getElementById(overlayId);
+      if (
+        !overlay ||
+        overlay.style.display === "none" ||
+        overlay.style.display === ""
+      ) {
+        if (callback) callback();
+        return;
+      }
+      overlay.classList.add("modal-closing");
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.classList.remove("modal-closing");
+        if (callback) callback();
+      }, 180);
+    };
+
+    function drawMetricsRadar() {
+      const canvas = document.getElementById("radarCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const logicalWidth = 310;
+      const logicalHeight = 260;
+
+      canvas.width = logicalWidth * dpr;
+      canvas.height = logicalHeight * dpr;
+      canvas.style.width = logicalWidth + "px";
+      canvas.style.height = logicalHeight + "px";
+
+      ctx.resetTransform();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+
+      const centerX = logicalWidth / 2;
+      const centerY = logicalHeight / 2;
+      const radius = Math.min(logicalWidth, logicalHeight) * 0.38;
+      const labels = [
+        "Communication",
+        "Trust",
+        "Support",
+        "Values",
+        "Enjoyment",
+      ];
+      const keys = ["comm", "trust", "support", "values", "enjoy"];
+      const totalVertices = 5;
+
+      const isDark =
+        document.documentElement.getAttribute("data-theme") === "dark";
+      const computedStyle = getComputedStyle(document.documentElement);
+      const textMain =
+        computedStyle.getPropertyValue("--text-main").trim() || "#555";
+      const titleC1 =
+        computedStyle.getPropertyValue("--title-c1").trim() || "#ff4d79";
+      const gridLineColor = isDark
+        ? "rgba(255, 255, 255, 0.18)"
+        : "rgba(255, 77, 121, 0.28)";
+
+      for (let level = 1; level <= 4; level++) {
+        ctx.beginPath();
+        let levelRadius = (radius / 4) * level;
+        for (let i = 0; i < totalVertices; i++) {
+          let angle = (i * 2 * Math.PI) / totalVertices - Math.PI / 2;
+          let x = centerX + levelRadius * Math.cos(angle);
+          let y = centerY + levelRadius * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = gridLineColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < totalVertices; i++) {
+        let angle = (i * 2 * Math.PI) / totalVertices - Math.PI / 2;
+        let x = centerX + radius * Math.cos(angle);
+        let y = centerY + radius * Math.sin(angle);
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = gridLineColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = textMain;
+        ctx.font = "900 12px Nunito, sans-serif";
+        ctx.textAlign = "center";
+        let labelX = centerX + (radius + 22) * Math.cos(angle);
+        let labelY = centerY + (radius + 16) * Math.sin(angle);
+        ctx.fillText(labels[i], labelX, labelY);
+      }
+
+      ctx.beginPath();
+      keys.forEach((key, i) => {
+        let score = radarScores[key] || 0;
+        let ratio = Math.min(1.0, score / 10.5);
+        let angle = (i * 2 * Math.PI) / totalVertices - Math.PI / 2;
+        let x = centerX + radius * ratio * Math.cos(angle);
+        let y = centerY + radius * ratio * Math.sin(angle);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = isDark
+        ? "rgba(194, 102, 255, 0.35)"
+        : "rgba(255, 77, 121, 0.28)";
+      ctx.fill();
+      ctx.strokeStyle = titleC1;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      keys.forEach((key, i) => {
+        let score = radarScores[key] || 0;
+        let ratio = Math.min(1.0, score / 10.5);
+        let angle = (i * 2 * Math.PI) / totalVertices - Math.PI / 2;
+        let x = centerX + radius * ratio * Math.cos(angle);
+        let y = centerY + radius * ratio * Math.sin(angle);
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = titleC1;
+        ctx.stroke();
+      });
+    }
+
+    window.addEventListener("themeChanged", () => {
+      setTimeout(drawMetricsRadar, 50);
+    });
+
+    window.handleStreakClick = function () {
+      if (isBroken) {
+        if (typeof playClickSfx === "function") playClickSfx();
+        fetch("/api/profile/restore_streak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.status === "success") {
+              if (typeof showToast === "function") showToast("Streak Saved.");
+              setTimeout(() => window.location.reload(), 500);
+            } else {
+              if (typeof playErrorSfx === "function") playErrorSfx();
+              if (typeof showToast === "function")
+                showToast(data.message || "Cannot restore streak.");
+            }
+          });
+      } else if (streak >= 100) {
+        if (typeof playToggleSfx === "function") playToggleSfx();
+        fetch("/api/profile/toggle_color", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.status === "success") {
+              window.location.reload();
+            }
+          });
+      }
+    };
+
+    window.openProfileEditModal = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      setParentModalBackdrop(false);
+      const overlay = document.getElementById("editProfileOverlay");
+      if (overlay) {
+        overlay.style.zIndex = "var(--z-modal)";
+        overlay.style.display = "flex";
+        const nameInput = document.getElementById("edit-display-name");
+        if (nameInput) {
+          nameInput.focus();
+          nameInput.select();
+        }
+      }
+    };
+
+    window.closeProfileEditModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      window.closeModalWithAnimation("editProfileOverlay");
+    };
+
+    window.removeProfilePhoto = function () {
+      if (imageAction === "remove" || (!initialAvatarData && !newAvatarData)) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function") showToast("No photo to remove.");
+        return;
+      }
+      imageAction = "remove";
+      newAvatarData = null;
+      document.getElementById("profile-modal-img-prev").innerHTML = "+";
+      if (typeof playWhooshSfx === "function") playWhooshSfx();
+      if (typeof showToast === "function") showToast("Profile photo removed.");
+    };
+
+    window.handleProfilePhotoSelect = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        setParentModalBackdrop(true);
+        const cropModal = document.getElementById("profileCropOverlay");
+        cropModal.style.zIndex = "var(--z-confirm)";
+        cropModal.style.display = "flex";
+        const img = document.getElementById("profile-cropper-img");
+        img.src = e.target.result;
+        if (cropper) {
+          cropper.destroy();
+          cropper = null;
+        }
+        cropper = new Cropper(img, {
+          aspectRatio: 1,
+          viewMode: 1,
+          dragMode: "move",
+          autoCropArea: 1,
+          background: false,
+          guides: false,
+        });
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    };
+
+    window.closeProfileCropModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      window.closeModalWithAnimation("profileCropOverlay", () => {
+        document.getElementById("editProfileOverlay").style.display = "flex";
+      });
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+    };
+
+    window.applyProfileCrop = function () {
+      if (!cropper) return;
+      if (typeof playShutterSfx === "function") playShutterSfx();
+      else if (typeof playSubmitSfx === "function") playSubmitSfx();
+      const canvas = cropper.getCroppedCanvas({ width: 200, height: 200 });
+      newAvatarData = canvas.toDataURL("image/jpeg", 0.85);
+      imageAction = "update";
+      document.getElementById("profile-modal-img-prev").innerHTML =
+        `<img src="${newAvatarData}" /><div class="pencil-overlay-badge"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>`;
+      window.closeProfileCropModal();
+    };
+
+    window.saveProfileChanges = function () {
+      const nameInput = document.getElementById("edit-display-name");
+      const bioInput = document.getElementById("edit-bio");
+      const saveBtn = document.getElementById("save-profile-btn");
+      const name = nameInput ? nameInput.value.trim() : "";
+      const bio = bioInput ? bioInput.value.trim() : "";
+
+      if (!name || name.length < 1 || name.length > 20) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function")
+          showToast("Name must be 1 to 20 characters.");
+        if (nameInput) nameInput.focus();
+        return;
+      }
+
+      if (saveBtn && saveBtn.disabled) return;
+      if (typeof playSubmitSfx === "function") playSubmitSfx();
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "SAVING...";
+      }
+
+      fetch("/api/profile/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: userId,
+          display_name: name,
+          bio: bio,
+          image_data: newAvatarData,
+          image_action: imageAction,
+        }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.status === "success") {
+            if (typeof showToast === "function") showToast("Profile Updated.");
+            window.closeProfileEditModal();
+            setTimeout(() => window.location.reload(), 400);
+          } else {
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "SAVE CHANGES";
+            }
+            if (typeof playErrorSfx === "function") playErrorSfx();
+            if (typeof showToast === "function")
+              showToast(data.message || "Failed to update profile.");
+          }
+        })
+        .catch(() => {
+          if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "SAVE CHANGES";
+          }
+          if (typeof playErrorSfx === "function") playErrorSfx();
+          if (typeof showToast === "function") showToast("Network Error.");
+        });
+    };
+
+    if (window.profileKeydownHandler) {
+      document.removeEventListener("keydown", window.profileKeydownHandler);
+    }
+    window.profileKeydownHandler = function (e) {
+      const editOverlay = document.getElementById("editProfileOverlay");
+      if (!editOverlay || !document.body.contains(editOverlay)) return;
+      if (
+        editOverlay.style.display !== "none" &&
+        editOverlay.style.display !== ""
+      ) {
+        if (e.key === "Enter") {
+          const activeEl = document.activeElement;
+          const isTextbox =
+            activeEl &&
+            (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA");
+          if (isTextbox) {
+            if (e.shiftKey) {
+              if (activeEl.tagName === "TEXTAREA") return;
+            } else {
+              e.preventDefault();
+              window.saveProfileChanges();
+            }
+          } else {
+            e.preventDefault();
+            window.saveProfileChanges();
+          }
+        }
+      }
+    };
+    document.addEventListener("keydown", window.profileKeydownHandler);
+
+    drawMetricsRadar();
+  })();
+</script>
+{% endblock %}

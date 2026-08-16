@@ -1,0 +1,1196 @@
+{% extends "base.html" %} {% block head %}
+<style data-page-style="true">
+  #rater-name,
+  #rater-message {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  .desk-mat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1300px;
+    box-sizing: border-box;
+  }
+  .book-container {
+    width: 100%;
+    max-width: 1250px;
+    min-height: 660px;
+    position: relative;
+    display: flex;
+    padding: 15px;
+    box-sizing: border-box;
+    perspective: 2000px;
+    margin-bottom: 20px;
+  }
+  .book-cover {
+    position: absolute;
+    top: -12px;
+    left: -12px;
+    right: -12px;
+    bottom: -12px;
+    background: var(--accent-light);
+    border-radius: 16px;
+    box-shadow:
+      inset 4px 4px 10px rgba(255, 255, 255, 0.3),
+      inset -4px -4px 10px rgba(0, 0, 0, 0.1),
+      0 20px 45px rgba(0, 0, 0, 0.35);
+    z-index: var(--z-noise);
+    transition:
+      background-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .book-cover {
+    background: #2a2a35;
+    box-shadow:
+      inset 4px 4px 10px rgba(255, 255, 255, 0.05),
+      inset -4px -4px 10px rgba(0, 0, 0, 0.5),
+      0 20px 45px rgba(0, 0, 0, 0.7);
+  }
+  .page-left,
+  .page-right {
+    flex: 1;
+    background-color: var(--card-bg);
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent 28px,
+      var(--page-lines) 28px,
+      var(--page-lines) 30px
+    );
+    margin: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 30px 40px 35px 40px;
+    box-sizing: border-box;
+    z-index: var(--z-accent);
+    transition:
+      background-color 0.8s ease-in-out,
+      background-image 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  .page-left {
+    box-shadow:
+      inset -10px 0 20px rgba(0, 0, 0, 0.04),
+      -2px 2px 0px var(--card-bg),
+      -3px 3px 0px #ccc,
+      -4px 4px 0px var(--card-bg),
+      -5px 5px 0px #ccc;
+    border-radius: 10px 0 0 10px;
+  }
+  .page-right {
+    box-shadow:
+      inset 10px 0 20px rgba(0, 0, 0, 0.04),
+      2px 2px 0px var(--card-bg),
+      3px 3px 0px #ccc,
+      4px 4px 0px var(--card-bg),
+      5px 5px 0px #ccc;
+    border-radius: 0 10px 10px 0;
+  }
+  [data-theme="dark"] .page-left {
+    box-shadow:
+      inset -10px 0 20px rgba(0, 0, 0, 0.25),
+      -2px 2px 0px var(--card-bg),
+      -3px 3px 0px #222,
+      -4px 4px 0px var(--card-bg),
+      -5px 5px 0px #222;
+  }
+  [data-theme="dark"] .page-right {
+    box-shadow:
+      inset 10px 0 20px rgba(0, 0, 0, 0.25),
+      2px 2px 0px var(--card-bg),
+      3px 3px 0px #222,
+      4px 4px 0px var(--card-bg),
+      -5px 5px 0px #222;
+  }
+  .binder-spine {
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    bottom: -5px;
+    transform: translateX(-50%);
+    width: 50px;
+    background:
+      linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0.3) 0%,
+        rgba(0, 0, 0, 0.1) 20%,
+        rgba(0, 0, 0, 0) 50%,
+        rgba(0, 0, 0, 0.1) 80%,
+        rgba(0, 0, 0, 0.3) 100%
+      ),
+      var(--accent);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    z-index: var(--z-topbar);
+    box-shadow:
+      inset 0 0 10px rgba(0, 0, 0, 0.4),
+      0 8px 15px rgba(0, 0, 0, 0.3);
+    transition: background 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .binder-spine {
+    background:
+      linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0.5) 0%,
+        rgba(0, 0, 0, 0.2) 20%,
+        rgba(0, 0, 0, 0) 50%,
+        rgba(0, 0, 0, 0.2) 80%,
+        rgba(0, 0, 0, 0.5) 100%
+      ),
+      #1a1a24;
+  }
+  .ring {
+    width: 82%;
+    height: 12px;
+    background: linear-gradient(to bottom, #fff 0%, #aaa 50%, #fff 100%);
+    border-radius: 6px;
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5);
+    position: relative;
+  }
+  .ring::before,
+  .ring::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    width: 16px;
+    height: 16px;
+    background: #222;
+    border-radius: 50%;
+    box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.9);
+  }
+  .ring::before {
+    left: -7px;
+  }
+  .ring::after {
+    right: -7px;
+  }
+  .page-header {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 38px;
+    font-family: "Chewy", system-ui;
+    letter-spacing: 1px;
+    text-align: center;
+    text-shadow:
+      2px 2px 0px var(--card-bg),
+      4px 4px 0px var(--accent-light);
+    transform: rotate(-1.5deg);
+    display: inline-block;
+    transition:
+      color 0.8s ease-in-out,
+      text-shadow 0.8s ease-in-out;
+  }
+  .page-desc {
+    margin: 4px 0 0 0;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.4;
+    transition: color 0.8s ease-in-out;
+  }
+  #dynamic-status {
+    color: var(--accent) !important;
+    font-weight: 900 !important;
+    font-size: 15px;
+    background: var(--bg-main);
+    display: inline-block;
+    padding: 8px 22px;
+    border-radius: 30px;
+    box-shadow: 0 4px 15px var(--shadow-color);
+    border: 2px solid var(--accent-light);
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+    margin-top: 18px;
+    margin-bottom: 4px;
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+    margin-top: 22px;
+  }
+  .big-heart-hero {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: auto 0;
+  }
+  .big-heart-hero svg.heart-canvas {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 12px 25px var(--shadow-color));
+    transition: filter 0.4s ease-out;
+  }
+  .big-heart-hero .heart-shell {
+    fill: var(--bg-main);
+    stroke: var(--accent-light);
+    stroke-width: 1;
+    transition:
+      fill 0.8s ease-in-out,
+      stroke 0.8s ease-in-out;
+  }
+  .big-heart-hero .heart-border-overlay {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.2;
+    transition: stroke 0.8s ease-in-out;
+  }
+  .big-heart-score {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: var(--z-accent);
+    color: #fff;
+    font-weight: 900;
+    font-size: 42px;
+    font-family: "Chewy", system-ui, "Nunito", sans-serif;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
+  .big-heart-hero.aura-active svg.heart-canvas {
+    filter: drop-shadow(0 0 30px var(--transcendental-glow))
+      drop-shadow(0 14px 28px var(--shadow-color));
+    animation: heartPulse 2s infinite ease-in-out;
+  }
+  @keyframes heartPulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+  .sub-metrics-card {
+    background: var(--bg-main);
+    border: 2px solid var(--accent-light);
+    border-radius: 16px;
+    padding: 18px 20px;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 4px 15px var(--shadow-color);
+    margin-bottom: 22px;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .optional-input-wrapper {
+    background: var(--bg-main);
+    border: 2px solid var(--accent-light);
+    border-radius: 16px;
+    padding: 16px 18px;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 4px 15px var(--shadow-color);
+    margin-top: auto;
+    margin-bottom: 15px;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .optional-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 2px solid var(--accent-light);
+    background: var(--card-bg);
+    margin-bottom: 10px;
+    box-sizing: border-box;
+    font-family: "Nunito", sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text-main);
+    outline: none;
+    transition:
+      background-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .optional-input:focus {
+    border-color: var(--accent);
+  }
+  textarea.optional-input {
+    resize: none;
+    margin-bottom: 0;
+  }
+  .quiz-memo-card {
+    position: relative;
+    background: var(--bg-main);
+    border: 2px dashed var(--accent);
+    border-radius: 16px;
+    padding: 22px 20px;
+    min-height: 85px;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    box-shadow: 0 6px 18px var(--shadow-color);
+    margin-top: auto;
+  }
+  .quiz-memo-card .tape {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-3.5deg);
+    width: 75px;
+    height: 20px;
+    background: var(--tape);
+    opacity: 0.95;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    z-index: var(--z-accent);
+  }
+  .submit-btn {
+    background: var(--btn-grad) !important;
+    border: 3px solid var(--card-bg) !important;
+    color: var(--btn-text) !important;
+    font-family: "Nunito", sans-serif;
+    box-shadow: 0 8px 20px var(--shadow-color) !important;
+    border-radius: 30px !important;
+    padding: 14px 40px !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+    margin: 0 !important;
+    width: 100%;
+  }
+  .submit-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px var(--shadow-color) !important;
+  }
+  .submit-btn:active {
+    transform: translateY(-1px) scale(0.97);
+  }
+  .quiz-btn {
+    background: var(--card-bg) !important;
+    color: var(--accent) !important;
+    border: 2px solid var(--accent) !important;
+    box-shadow: 0 4px 12px var(--shadow-color) !important;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      transform 0.2s ease;
+    border-radius: 18px !important;
+    font-family: "Nunito", sans-serif;
+    flex-shrink: 0;
+  }
+  .quiz-btn:hover {
+    background: var(--accent-light) !important;
+    transform: translateY(-2px);
+  }
+  .quiz-btn:active {
+    transform: translateY(0) scale(0.96);
+  }
+  .adjust-btn:active {
+    transform: scale(0.95);
+  }
+  .bottom-action-group {
+    width: 100%;
+    margin-top: auto;
+  }
+  @media (max-width: 850px) {
+    .book-container {
+      flex-direction: column;
+      min-height: auto;
+    }
+    .page-left {
+      border-radius: 10px 10px 0 0;
+    }
+    .page-right {
+      border-radius: 0 0 10px 10px;
+    }
+    .binder-spine {
+      display: none;
+    }
+  }
+</style>
+{% endblock %} {% block topbar_right %}{% endblock %} {% block content %}
+<div class="desk-mat">
+  <div class="book-container">
+    <div class="book-cover"></div>
+    <div class="binder-spine">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <div class="page-left">
+      <div style="text-align: center; width: 100%">
+        <h2 class="page-header">Rate Friendship!</h2>
+        <p class="page-desc">Slide to rate your overall connection.</p>
+        <div id="dynamic-status">Slide to rate our friendship</div>
+      </div>
+      <div class="control-row">
+        <button class="adjust-btn" onclick="window.adjustValue(-1)">-1</button>
+        <button class="adjust-btn" onclick="window.adjustValue(-0.5)">
+          -0.5
+        </button>
+        <div class="slider-wrapper" style="flex: 1">
+          <div id="aura-main" class="horizontal-aura"></div>
+          <input
+            type="range"
+            id="friend-scale"
+            min="0"
+            max="10.5"
+            step="0.5"
+            value="0"
+            autocomplete="off"
+            oninput="window.handleMainSliderManualInput()"
+          />
+        </div>
+        <button class="adjust-btn" onclick="window.adjustValue(0.5)">
+          +0.5
+        </button>
+        <button class="adjust-btn" onclick="window.adjustValue(1)">+1</button>
+      </div>
+      <div class="big-heart-hero" id="big-heart-container">
+        <svg viewBox="0 0 24 24" class="heart-canvas">
+          <defs>
+            <linearGradient id="liquid-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="var(--title-c2)" />
+              <stop offset="100%" stop-color="var(--accent)" />
+            </linearGradient>
+            <clipPath id="heart-clip">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </clipPath>
+          </defs>
+          <path
+            class="heart-shell"
+            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+          />
+          <g clip-path="url(#heart-clip)">
+            <path id="liquid-path" fill="url(#liquid-grad)" />
+          </g>
+          <path
+            class="heart-border-overlay"
+            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+          />
+        </svg>
+        <div id="score-display" class="big-heart-score">0.0</div>
+      </div>
+      <div class="quiz-memo-card">
+        <div class="tape"></div>
+        <div>
+          <p
+            style="
+              margin: 0 0 3px 0;
+              font-weight: 900;
+              font-size: 14.5px;
+              color: var(--accent);
+            "
+          >
+            Unsure Of Your Score?
+          </p>
+          <p
+            style="
+              margin: 0;
+              font-size: 12.5px;
+              font-weight: 700;
+              color: var(--text-muted);
+              line-height: 1.35;
+            "
+          >
+            Take our 15-question quiz to automatically compute your ratings!
+          </p>
+        </div>
+        <a
+          href="/quiz/{{ target_id }}"
+          class="quiz-btn"
+          style="
+            display: inline-block;
+            padding: 10px 18px;
+            text-decoration: none;
+            font-weight: 900;
+            font-size: 13.5px;
+          "
+          >Take Quiz</a
+        >
+      </div>
+    </div>
+    <div class="page-right">
+      <div style="text-align: center; width: 100%">
+        <h2 class="page-header">Friend Insights</h2>
+        <p class="page-desc">Fine-tune sub-metrics & leave a note.</p>
+      </div>
+      <div class="sub-metrics-card">
+        <p
+          style="
+            margin: 0 0 12px 0;
+            color: var(--accent);
+            font-weight: 900;
+            font-size: 13.5px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: color 0.8s ease-in-out;
+          "
+        >
+          Tweak Sub-Metrics
+        </p>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 12px;
+          "
+        >
+          <span
+            style="
+              width: 105px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+              transition: color 0.8s ease-in-out;
+            "
+            >COMMUNICATION</span
+          >
+          <div class="slider-wrapper sub-wrapper" style="flex: 1">
+            <div id="aura-comm" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-comm-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-comm-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+              transition: color 0.8s ease-in-out;
+            "
+            >0</span
+          >
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 12px;
+          "
+        >
+          <span
+            style="
+              width: 105px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+              transition: color 0.8s ease-in-out;
+            "
+            >TRUST</span
+          >
+          <div class="slider-wrapper sub-wrapper" style="flex: 1">
+            <div id="aura-trust" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-trust-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-trust-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+              transition: color 0.8s ease-in-out;
+            "
+            >0</span
+          >
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 12px;
+          "
+        >
+          <span
+            style="
+              width: 105px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+              transition: color 0.8s ease-in-out;
+            "
+            >SUPPORT</span
+          >
+          <div class="slider-wrapper sub-wrapper" style="flex: 1">
+            <div id="aura-support" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-support-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-support-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+              transition: color 0.8s ease-in-out;
+            "
+            >0</span
+          >
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 12px;
+          "
+        >
+          <span
+            style="
+              width: 105px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+              transition: color 0.8s ease-in-out;
+            "
+            >VALUES</span
+          >
+          <div class="slider-wrapper sub-wrapper" style="flex: 1">
+            <div id="aura-values" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-values-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-values-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+              transition: color 0.8s ease-in-out;
+            "
+            >0</span
+          >
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span
+            style="
+              width: 105px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+              transition: color 0.8s ease-in-out;
+            "
+            >ENJOYMENT</span
+          >
+          <div class="slider-wrapper sub-wrapper" style="flex: 1">
+            <div id="aura-enjoy" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-enjoy-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-enjoy-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+              transition: color 0.8s ease-in-out;
+            "
+            >0</span
+          >
+        </div>
+      </div>
+      <div class="optional-input-wrapper">
+        <p
+          style="
+            margin: 0 0 6px 0;
+            color: var(--accent);
+            font-weight: 900;
+            font-size: 13px;
+            transition: color 0.8s ease-in-out;
+          "
+        >
+          Your Name (Optional)
+        </p>
+        <input
+          type="text"
+          id="rater-name"
+          placeholder="Anonymous"
+          class="optional-input"
+        />
+        <p
+          style="
+            margin: 6px 0 6px 0;
+            color: var(--accent);
+            font-weight: 900;
+            font-size: 13px;
+            transition: color 0.8s ease-in-out;
+          "
+        >
+          Leave A Note (Optional)
+        </p>
+        <textarea
+          id="rater-message"
+          placeholder="Say something nice!"
+          class="optional-input"
+          style="min-height: 55px"
+        ></textarea>
+      </div>
+      <div class="bottom-action-group">
+        <button class="submit-btn" id="submit-rating-btn">Submit Rating</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  (() => {
+    const scale = document.getElementById("friend-scale");
+    const display = document.getElementById("score-display");
+    const statusText = document.getElementById("dynamic-status");
+    const heartContainer = document.getElementById("big-heart-container");
+    const liquidPath = document.getElementById("liquid-path");
+    if (!scale || !display || !statusText || !heartContainer || !liquidPath)
+      return;
+
+    if (window.rateLiquidAnimFrame) {
+      cancelAnimationFrame(window.rateLiquidAnimFrame);
+    }
+
+    let targetFillRatio = 0;
+    let currentFillRatio = 0;
+    let sloshAngle = 0;
+    let sloshVel = 0;
+    let prevVal = parseFloat(scale.value) || 0;
+    let wavePhase = 0;
+
+    function animateLiquidPhysics() {
+      let val = parseFloat(scale.value) || 0;
+      targetFillRatio = val / 10.5;
+      let fillDiff = targetFillRatio - currentFillRatio;
+      currentFillRatio += fillDiff * 0.12;
+      let deltaVal = val - prevVal;
+      prevVal = val;
+      if (Math.abs(deltaVal) > 0.01) {
+        sloshVel += deltaVal * 5.0;
+      }
+      let springForce = -0.16 * sloshAngle;
+      sloshVel += springForce;
+      sloshVel *= 0.84;
+      sloshAngle += sloshVel;
+      sloshAngle = Math.max(-28, Math.min(28, sloshAngle));
+      wavePhase += 0.08;
+      let minY = 22.2;
+      let maxY = 1.8;
+      let currentY = minY - currentFillRatio * (minY - maxY);
+      let waveAmp = 0.4 + Math.min(1.8, Math.abs(sloshAngle) * 0.09);
+      let tilt = Math.sin((sloshAngle * Math.PI) / 180) * 3.5;
+      let yLeft = currentY + tilt;
+      let yRight = currentY - tilt;
+      let midY = (yLeft + yRight) / 2;
+      let q1Y = yLeft + Math.sin(wavePhase) * waveAmp;
+      let q2Y = yRight + Math.sin(wavePhase + Math.PI) * waveAmp;
+      let d = `M -5 26 L -5 ${yLeft.toFixed(2)} Q 6 ${q1Y.toFixed(2)}, 12 ${midY.toFixed(2)} T 29 ${yRight.toFixed(2)} L 29 26 Z`;
+      liquidPath.setAttribute("d", d);
+      window.rateLiquidAnimFrame = requestAnimationFrame(animateLiquidPhysics);
+    }
+    window.rateLiquidAnimFrame = requestAnimationFrame(animateLiquidPhysics);
+
+    window.updateAura = function (metric, val) {
+      const aura = document.getElementById(`aura-${metric}`);
+      let inputId = `sub-${metric}-input`;
+      if (metric === "main") inputId = "friend-scale";
+      if (metric === "mini") inputId = "mini-scale";
+      const input = document.getElementById(inputId);
+      if (val === 10.5) {
+        if (aura) aura.classList.add("active");
+        if (input) input.parentElement.classList.add("glow-active");
+        if (typeof playMaxScoreSfx === "function") playMaxScoreSfx();
+      } else {
+        if (aura) aura.classList.remove("active");
+        if (input) input.parentElement.classList.remove("glow-active");
+      }
+    };
+
+    window.updateDisplay = function () {
+      let val = parseFloat(scale.value);
+      if (val === 10.5) {
+        display.textContent = "10+";
+      } else {
+        display.textContent = val % 1 === 0 ? val.toString() : val.toFixed(1);
+      }
+      if (val <= 3.5) statusText.textContent = "Are we even friends?";
+      else if (val <= 6.5)
+        statusText.textContent = "We know each other, a bit...";
+      else if (val <= 9.5)
+        statusText.textContent = "Okay, we're actually friends.";
+      else if (val === 10)
+        statusText.textContent = "I'm your ride or die? I'm honored.";
+      else if (val === 10.5)
+        statusText.textContent =
+          "Alright, I get it. I'm THE person in your life.";
+
+      let percentage = (val / 10.5) * 100;
+      scale.parentElement.style.setProperty("--value", percentage + "%");
+      window.updateAura("main", val);
+
+      if (val === 10.5) {
+        heartContainer.classList.add("aura-active");
+      } else {
+        heartContainer.classList.remove("aura-active");
+      }
+    };
+
+    window.handleMainSliderManualInput = function () {
+      if (typeof playSliderStepSfx === "function") playSliderStepSfx();
+      window.updateDisplay();
+      window.resetSubMetrics();
+    };
+
+    let subSliderAnimFrame;
+    window.resetSubMetrics = function () {
+      cancelAnimationFrame(subSliderAnimFrame);
+      const duration = 250;
+      const startTime = performance.now();
+      const starts = {};
+      const mappings = ["comm", "trust", "support", "values", "enjoy"];
+      let allZero = true;
+      mappings.forEach((m) => {
+        const input = document.getElementById(`sub-${m}-input`);
+        if (input) {
+          let val = parseFloat(input.value) || 0;
+          starts[m] = val;
+          if (val > 0) allZero = false;
+        }
+      });
+      if (allZero) return;
+      function step(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - (1 - progress) * (1 - progress);
+        mappings.forEach((m) => {
+          const input = document.getElementById(`sub-${m}-input`);
+          const valDisplay = document.getElementById(`sub-${m}-val`);
+          if (input && valDisplay) {
+            const currentVal = starts[m] * (1 - ease);
+            input.value = currentVal;
+            valDisplay.textContent =
+              currentVal < 0.1
+                ? 0
+                : currentVal % 1 === 0
+                  ? currentVal
+                  : currentVal.toFixed(1);
+            input.parentElement.style.setProperty(
+              "--value",
+              (currentVal / 10.5) * 100 + "%",
+            );
+            window.updateAura(m, currentVal);
+          }
+        });
+        if (progress < 1) subSliderAnimFrame = requestAnimationFrame(step);
+        else
+          mappings.forEach((m) => {
+            const input = document.getElementById(`sub-${m}-input`);
+            const valDisplay = document.getElementById(`sub-${m}-val`);
+            if (input && valDisplay) {
+              input.value = 0;
+              valDisplay.textContent = "0";
+              input.parentElement.style.setProperty("--value", "0%");
+              window.updateAura(m, 0);
+            }
+          });
+      }
+      subSliderAnimFrame = requestAnimationFrame(step);
+    };
+
+    window.adjustValue = function (amount) {
+      if (typeof playSliderStepSfx === "function") playSliderStepSfx();
+      let currentValue = parseFloat(scale.value);
+      let newValue;
+      if (currentValue === 10.5 && amount < 0) newValue = 10;
+      else newValue = currentValue + amount;
+      if (newValue < 0) newValue = 0;
+      if (newValue > 10.5) newValue = 10.5;
+      scale.value = newValue;
+      window.updateDisplay();
+      window.resetSubMetrics();
+    };
+
+    let sliderAnimFrame;
+    window.animateMainSlider = function (targetValue) {
+      cancelAnimationFrame(sliderAnimFrame);
+      const startValue = parseFloat(scale.value) || 0;
+      const diff = targetValue - startValue;
+      if (diff === 0) return;
+      const duration = 250;
+      const startTime = performance.now();
+      function step(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - (1 - progress) * (1 - progress);
+        scale.value = startValue + diff * ease;
+        window.updateDisplay();
+        if (progress < 1) sliderAnimFrame = requestAnimationFrame(step);
+        else {
+          scale.value = targetValue;
+          window.updateDisplay();
+        }
+      }
+      sliderAnimFrame = requestAnimationFrame(step);
+    };
+
+    const subMetrics = ["comm", "trust", "support", "values", "enjoy"];
+    subMetrics.forEach((metric) => {
+      const input = document.getElementById(`sub-${metric}-input`);
+      const valDisplay = document.getElementById(`sub-${metric}-val`);
+      if (input && valDisplay) {
+        input.addEventListener("input", (e) => {
+          if (typeof playSliderStepSfx === "function") playSliderStepSfx();
+          const val = parseFloat(e.target.value);
+          valDisplay.textContent = val === 10.5 ? "10+" : val;
+          input.parentElement.style.setProperty(
+            "--value",
+            (val / 10.5) * 100 + "%",
+          );
+          window.updateAura(metric, val);
+          let sum = 0;
+          subMetrics.forEach((m) => {
+            sum += parseFloat(document.getElementById(`sub-${m}-input`).value);
+          });
+          let avg = sum / 5;
+          let finalScore = Math.round(avg * 2) / 2;
+          window.animateMainSlider(finalScore);
+        });
+      }
+    });
+
+    const submitBtn = document.getElementById("submit-rating-btn");
+    function submitRatingAction() {
+      if (submitBtn && submitBtn.disabled) return;
+      if (typeof playSubmitSfx === "function") playSubmitSfx();
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "SAVING...";
+      }
+
+      let currentScore = parseFloat(scale.value);
+      let raterNameInput = document.getElementById("rater-name");
+      let raterMsgInput = document.getElementById("rater-message");
+      let commScore = document.getElementById("sub-comm-input")
+        ? parseFloat(document.getElementById("sub-comm-input").value)
+        : null;
+      let trustScore = document.getElementById("sub-trust-input")
+        ? parseFloat(document.getElementById("sub-trust-input").value)
+        : null;
+      let supportScore = document.getElementById("sub-support-input")
+        ? parseFloat(document.getElementById("sub-support-input").value)
+        : null;
+      let valuesScore = document.getElementById("sub-values-input")
+        ? parseFloat(document.getElementById("sub-values-input").value)
+        : null;
+      let enjoyScore = document.getElementById("sub-enjoy-input")
+        ? parseFloat(document.getElementById("sub-enjoy-input").value)
+        : null;
+      let pathParts = window.location.pathname.split("/");
+      let targetId = pathParts[pathParts.length - 1];
+      let storedQuizData = sessionStorage.getItem("pendingQuizData");
+      let parsedQuizData = storedQuizData ? JSON.parse(storedQuizData) : null;
+      let localSourceId = getCookieUserId();
+
+      fetch("/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          score: currentScore,
+          target_id: targetId,
+          source_id: localSourceId,
+          rater_name: raterNameInput ? raterNameInput.value : "",
+          rater_message: raterMsgInput ? raterMsgInput.value : "",
+          comm_score: commScore,
+          trust_score: trustScore,
+          support_score: supportScore,
+          values_score: valuesScore,
+          enjoy_score: enjoyScore,
+          quiz_data: parsedQuizData,
+        }),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.status === "success") {
+            sessionStorage.removeItem("pendingQuizData");
+            submitBtn.textContent = "Saved!";
+            submitBtn.style.background =
+              "linear-gradient(135deg, #a8e6cf, #dcedc1)";
+            submitBtn.style.color = "#333";
+            if (typeof showToast === "function")
+              showToast("Rating Submitted Successfully.");
+            setTimeout(() => {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Submit Rating";
+              submitBtn.style.background = "";
+              submitBtn.style.color = "";
+            }, 2000);
+          } else {
+            if (typeof playErrorSfx === "function") playErrorSfx();
+            submitBtn.textContent = data.message || "Already Voted.";
+            submitBtn.style.background = "#fff";
+            submitBtn.style.color = "#ff6b6b";
+            submitBtn.style.borderColor = "#ff6b6b";
+            if (typeof showToast === "function")
+              showToast(data.message || "Submission Error.");
+            setTimeout(() => {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Submit Rating";
+              submitBtn.style.background = "";
+              submitBtn.style.color = "";
+              submitBtn.style.borderColor = "";
+            }, 3000);
+          }
+        })
+        .catch(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Submit Rating";
+          }
+          if (typeof playErrorSfx === "function") playErrorSfx();
+          if (typeof showToast === "function") showToast("Network Error.");
+        });
+    }
+
+    if (submitBtn) {
+      submitBtn.addEventListener("click", submitRatingAction);
+    }
+
+    if (window.rateFriendKeydownHandler) {
+      document.removeEventListener("keydown", window.rateFriendKeydownHandler);
+    }
+
+    window.rateFriendKeydownHandler = function (e) {
+      const activeSubmitBtn = document.getElementById("submit-rating-btn");
+      if (!activeSubmitBtn || !document.body.contains(activeSubmitBtn)) return;
+
+      const activeEl = document.activeElement;
+      const isInput =
+        activeEl &&
+        (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA");
+      if (e.key === "Enter") {
+        if (isInput && activeEl.tagName === "TEXTAREA" && e.shiftKey) return;
+        e.preventDefault();
+        submitRatingAction();
+      } else if (e.key === "ArrowLeft") {
+        if (!isInput) {
+          e.preventDefault();
+          window.adjustValue(-0.5);
+        }
+      } else if (e.key === "ArrowRight") {
+        if (!isInput) {
+          e.preventDefault();
+          window.adjustValue(0.5);
+        }
+      }
+    };
+
+    document.addEventListener("keydown", window.rateFriendKeydownHandler);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const incomingScore = urlParams.get("score");
+    if (incomingScore !== null) {
+      scale.value = incomingScore;
+      let storedQuizData = sessionStorage.getItem("pendingQuizData");
+      if (storedQuizData) {
+        let parsedQuizData = JSON.parse(storedQuizData);
+        const mappings = ["comm", "trust", "support", "values", "enjoy"];
+        mappings.forEach((m) => {
+          let val = parsedQuizData[`${m}Score`];
+          if (val !== undefined && val !== null) {
+            let input = document.getElementById(`sub-${m}-input`);
+            let valDisplay = document.getElementById(`sub-${m}-val`);
+            if (input && valDisplay) {
+              input.value = val;
+              valDisplay.textContent = val === 10.5 ? "10+" : val;
+              input.parentElement.style.setProperty(
+                "--value",
+                (val / 10.5) * 100 + "%",
+              );
+              window.updateAura(m, val);
+            }
+          }
+        });
+      }
+    }
+    window.updateDisplay();
+  })();
+</script>
+{% endblock %}

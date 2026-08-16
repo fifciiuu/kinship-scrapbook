@@ -1,0 +1,938 @@
+{% extends "base.html" %} {% block head %}
+<style data-page-style="true">
+  #rate-link {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  .topbar-nav-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    border-radius: 40px;
+    background: var(--card-bg);
+    border: 3px solid var(--accent-light);
+    box-shadow: 0 4px 10px var(--shadow-color);
+    text-decoration: none;
+    height: 50px;
+    transition:
+      box-shadow 0.3s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      transform 0.2s ease;
+    overflow: hidden;
+    position: relative;
+    z-index: var(--z-topbar-item);
+  }
+  .topbar-nav-pill:hover {
+    box-shadow: 0 8px 20px var(--shadow-color);
+    transform: translateY(-2px);
+  }
+  .topbar-nav-pill:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .nav-pill-icon {
+    padding: 0 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    background: var(--card-bg);
+    z-index: var(--z-noise);
+    flex-shrink: 0;
+    position: relative;
+    transition: background-color 0.8s ease-in-out;
+  }
+  .nav-pill-icon svg {
+    width: 26px;
+    height: 26px;
+    fill: var(--accent);
+    transition:
+      transform 0.3s ease-out,
+      fill 0.8s ease-in-out;
+  }
+  .topbar-nav-pill:hover .nav-pill-icon svg {
+    transform: scale(1.1);
+  }
+  .nav-pill-text {
+    display: flex;
+    align-items: center;
+    max-width: 0;
+    opacity: 0;
+    padding: 0;
+    transition:
+      max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 0.3s,
+      padding 0.4s;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .topbar-nav-pill:hover .nav-pill-text {
+    max-width: 100px;
+    opacity: 1;
+    padding-left: 4px;
+    padding-right: 16px;
+  }
+  .nav-pill-text span {
+    font-weight: 900;
+    color: var(--accent);
+    font-size: 18px;
+    letter-spacing: 2px;
+    transition: color 0.8s ease-in-out;
+  }
+  .desk-mat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1300px;
+    box-sizing: border-box;
+  }
+  .book-container {
+    width: 100%;
+    max-width: 1250px;
+    min-height: 660px;
+    position: relative;
+    display: flex;
+    padding: 15px;
+    box-sizing: border-box;
+    perspective: 2000px;
+    margin-bottom: 20px;
+  }
+  .book-cover {
+    position: absolute;
+    top: -12px;
+    left: -12px;
+    right: -12px;
+    bottom: -12px;
+    background: var(--accent-light);
+    border-radius: 16px;
+    box-shadow:
+      inset 4px 4px 10px rgba(255, 255, 255, 0.3),
+      inset -4px -4px 10px rgba(0, 0, 0, 0.1),
+      0 20px 45px rgba(0, 0, 0, 0.35);
+    z-index: var(--z-noise);
+    transition:
+      background-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .book-cover {
+    background: #2a2a35;
+    box-shadow:
+      inset 4px 4px 10px rgba(255, 255, 255, 0.05),
+      inset -4px -4px 10px rgba(0, 0, 0, 0.5),
+      0 20px 45px rgba(0, 0, 0, 0.7);
+  }
+  .page-left,
+  .page-right {
+    flex: 1;
+    background-color: var(--card-bg);
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent 28px,
+      var(--page-lines) 28px,
+      var(--page-lines) 30px
+    );
+    margin: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 30px 45px 35px 45px;
+    box-sizing: border-box;
+    z-index: var(--z-accent);
+    transition:
+      background-color 0.8s ease-in-out,
+      background-image 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  .page-left {
+    box-shadow:
+      inset -10px 0 20px rgba(0, 0, 0, 0.04),
+      -2px 2px 0px var(--card-bg),
+      -3px 3px 0px #ccc,
+      -4px 4px 0px var(--card-bg),
+      -5px 5px 0px #ccc;
+    border-radius: 10px 0 0 10px;
+  }
+  .page-right {
+    box-shadow:
+      inset 10px 0 20px rgba(0, 0, 0, 0.04),
+      2px 2px 0px var(--card-bg),
+      3px 3px 0px #ccc,
+      4px 4px 0px var(--card-bg),
+      5px 5px 0px #ccc;
+    border-radius: 0 10px 10px 0;
+  }
+  [data-theme="dark"] .page-left {
+    box-shadow:
+      inset -10px 0 20px rgba(0, 0, 0, 0.25),
+      -2px 2px 0px var(--card-bg),
+      -3px 3px 0px #222,
+      -4px 4px 0px var(--card-bg),
+      -5px 5px 0px #222;
+  }
+  [data-theme="dark"] .page-right {
+    box-shadow:
+      inset 10px 0 20px rgba(0, 0, 0, 0.25),
+      2px 2px 0px var(--card-bg),
+      3px 3px 0px #222,
+      4px 4px 0px var(--card-bg),
+      -5px 5px 0px #222;
+  }
+  .page-header-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .page-middle-group {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 20px;
+    padding: 10px 0;
+    box-sizing: border-box;
+  }
+  .binder-spine {
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    bottom: -5px;
+    transform: translateX(-50%);
+    width: 50px;
+    background:
+      linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0.3) 0%,
+        rgba(0, 0, 0, 0.1) 20%,
+        rgba(0, 0, 0, 0) 50%,
+        rgba(0, 0, 0, 0.1) 80%,
+        rgba(0, 0, 0, 0.3) 100%
+      ),
+      var(--accent);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    z-index: var(--z-topbar);
+    box-shadow:
+      inset 0 0 10px rgba(0, 0, 0, 0.4),
+      0 8px 15px rgba(0, 0, 0, 0.3);
+    transition: background 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .binder-spine {
+    background:
+      linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0.5) 0%,
+        rgba(0, 0, 0, 0.2) 20%,
+        rgba(0, 0, 0, 0) 50%,
+        rgba(0, 0, 0, 0.2) 80%,
+        rgba(0, 0, 0, 0.5) 100%
+      ),
+      #1a1a24;
+  }
+  .ring {
+    width: 82%;
+    height: 12px;
+    background: linear-gradient(to bottom, #fff 0%, #aaa 50%, #fff 100%);
+    border-radius: 6px;
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5);
+    position: relative;
+  }
+  .ring::before,
+  .ring::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    width: 16px;
+    height: 16px;
+    background: #222;
+    border-radius: 50%;
+    box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.9);
+  }
+  .ring::before {
+    left: -7px;
+  }
+  .ring::after {
+    right: -7px;
+  }
+  .page-header {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 42px;
+    font-family: "Chewy", system-ui;
+    letter-spacing: 1px;
+    text-align: center;
+    text-shadow:
+      2px 2px 0px var(--card-bg),
+      4px 4px 0px var(--accent-light);
+    transform: rotate(-1.5deg);
+    display: inline-block;
+    transition:
+      color 0.8s ease-in-out,
+      text-shadow 0.8s ease-in-out;
+  }
+  .page-desc {
+    margin: 4px 0 0 0;
+    color: var(--text-muted);
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.4;
+    transition: color 0.8s ease-in-out;
+  }
+  .hero-card-asset {
+    position: relative;
+    width: 260px;
+    height: 150px;
+    background: var(--btn-grad);
+    border: 3px solid var(--card-bg);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow:
+      0 12px 28px rgba(0, 0, 0, 0.35),
+      0 0 15px var(--transcendental-glow);
+    transform: rotate(-2.5deg);
+    transition:
+      transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.3s ease-out;
+    overflow: visible;
+  }
+  .hero-card-asset:hover {
+    transform: rotate(0deg) scale(1.04) translateY(-4px);
+    box-shadow:
+      0 16px 32px rgba(0, 0, 0, 0.4),
+      0 0 22px var(--transcendental-glow);
+  }
+  .hero-card-asset:active {
+    transform: rotate(0deg) scale(0.97) translateY(-1px);
+  }
+  .hero-card-asset::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    border: 2px dashed var(--btn-text);
+    opacity: 0.35;
+    border-radius: 10px;
+    pointer-events: none;
+  }
+  .hero-card-asset-flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 70px;
+    overflow: hidden;
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
+    pointer-events: none;
+    z-index: var(--z-noise);
+  }
+  .hero-card-asset-flap::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 130px solid transparent;
+    border-right: 130px solid transparent;
+    border-top: 68px solid rgba(0, 0, 0, 0.22);
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
+  }
+  .hero-card-asset .tape {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-3.5deg);
+    width: 80px;
+    height: 24px;
+    background: var(--tape);
+    border: 1px dashed rgba(255, 255, 255, 0.5);
+    opacity: 0.95;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+    z-index: var(--z-accent);
+  }
+  .hero-card-asset .seal-badge {
+    position: relative;
+    z-index: var(--z-accent);
+    width: 46px;
+    height: 46px;
+    background: var(--card-bg);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    margin-top: 22px;
+    transition: transform 0.3s ease;
+  }
+  .hero-card-asset:hover .seal-badge {
+    transform: scale(1.1) rotate(10deg);
+  }
+  .hero-card-asset .seal-badge svg {
+    width: 24px;
+    height: 24px;
+    fill: var(--accent) !important;
+  }
+  .hero-card-asset .card-badge-text {
+    position: relative;
+    z-index: var(--z-accent);
+    font-family: "Chewy", system-ui;
+    font-size: 20px;
+    color: var(--btn-text);
+    letter-spacing: 1.5px;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  .link-box-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .step-title {
+    margin: 0;
+    font-weight: 900;
+    font-size: 14px;
+    color: var(--text-main);
+    align-self: flex-start;
+    line-height: 1.4;
+    transition: color 0.8s ease-in-out;
+  }
+  .link-input-group {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+  .link-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 2px solid var(--accent-light);
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 13px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: "Nunito", sans-serif;
+    font-weight: 700;
+    outline: none;
+    transition:
+      background-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .hero-polaroid-stack {
+    width: 100%;
+    height: 240px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .stack-photo {
+    position: absolute;
+    width: 175px;
+    height: 205px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 12px 12px 36px 12px;
+    box-shadow:
+      0 15px 35px rgba(0, 0, 0, 0.25),
+      0 0 15px var(--transcendental-glow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    transition:
+      transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.3s ease-out;
+  }
+  .stack-photo.p1 {
+    transform: rotate(-9deg) translateX(-42px);
+    z-index: var(--z-noise);
+  }
+  .stack-photo.p2 {
+    transform: rotate(7deg) translateX(42px);
+    z-index: var(--z-accent);
+  }
+  .stack-photo.p1:hover {
+    transform: translateX(-42px) scale(1.08) rotate(-4deg) translateY(-6px) !important;
+    z-index: var(--z-accent) !important;
+    box-shadow:
+      0 20px 45px rgba(0, 0, 0, 0.35),
+      0 0 25px var(--transcendental-glow);
+  }
+  .stack-photo.p1:active {
+    transform: translateX(-42px) scale(0.97) rotate(-4deg) translateY(-2px) !important;
+  }
+  .stack-photo.p2:hover {
+    transform: translateX(42px) scale(1.08) rotate(4deg) translateY(-6px) !important;
+    z-index: var(--z-accent) !important;
+    box-shadow:
+      0 20px 45px rgba(0, 0, 0, 0.35),
+      0 0 25px var(--transcendental-glow);
+  }
+  .stack-photo.p2:active {
+    transform: translateX(42px) scale(0.97) rotate(4deg) translateY(-2px) !important;
+  }
+  .polaroid-tape {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-3.5deg);
+    width: 70px;
+    height: 22px;
+    background: var(--tape);
+    opacity: 0.95;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    z-index: var(--z-accent);
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+  }
+  .stack-img {
+    width: 100%;
+    height: 155px;
+    background: var(--btn-grad);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stack-img::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.2) 0%,
+      transparent 70%
+    );
+  }
+  .stack-img svg {
+    width: 52px;
+    height: 52px;
+    fill: var(--card-bg);
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.25));
+    position: relative;
+    z-index: var(--z-noise);
+  }
+  .bottom-action-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
+  }
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: var(--z-modal);
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  .primary-btn:active,
+  .secondary-btn:active {
+    transform: translateY(-2px) scale(0.97) !important;
+  }
+  .mail-delete-all-btn:active,
+  .mail-read-all-btn:active {
+    transform: translateY(0) scale(0.96);
+  }
+  .mail-action-delete-btn:active {
+    transform: scale(0.95);
+  }
+  .mail-action-arrow-btn:active {
+    transform: scale(0.95);
+  }
+  @media (max-width: 850px) {
+    .book-container {
+      flex-direction: column;
+      min-height: auto;
+    }
+    .page-left {
+      border-radius: 10px 10px 0 0;
+    }
+    .page-right {
+      border-radius: 0 0 10px 10px;
+    }
+    .binder-spine {
+      display: none;
+    }
+  }
+</style>
+{% endblock %} {% block topbar_right %}
+<div class="topbar-nav-pill" onclick="window.openMailModal()">
+  <div class="nav-pill-icon">
+    <svg viewBox="0 0 24 24">
+      <path
+        d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"
+      />
+    </svg>
+    <div
+      class="unread-badge-dot {% if unread_count > 0 %}show{% endif %}"
+      id="home-mail-dot"
+    ></div>
+  </div>
+  <div class="nav-pill-text"><span>MAIL</span></div>
+</div>
+<a href="/profile/{{ my_id }}" class="topbar-nav-pill">
+  <div class="nav-pill-icon">
+    <svg viewBox="0 0 24 24">
+      <path
+        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.06-2.2.03-1.68 3.37-2.6 5.06-2.6s5.03.92 5.06 2.6C15.8 19.15 14.03 20 12 20z"
+      />
+    </svg>
+  </div>
+  <div class="nav-pill-text"><span>PROFILE</span></div>
+</a>
+{% endblock %} {% block content %}
+<div class="desk-mat">
+  <div class="book-container">
+    <div class="book-cover"></div>
+    <div class="binder-spine">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <div class="page-left">
+      <div class="page-header-group">
+        <h2 class="page-header">Rate Me!</h2>
+        <p class="page-desc">Let your friends rate your friendship.</p>
+      </div>
+      <div class="page-middle-group">
+        <div class="hero-card-asset">
+          <div class="tape"></div>
+          <div class="hero-card-asset-flap"></div>
+          <div class="seal-badge">
+            <svg viewBox="0 0 24 24" fill="var(--accent)">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                fill="var(--accent)"
+              />
+            </svg>
+          </div>
+          <span class="card-badge-text">Pass It Along!</span>
+        </div>
+        <div class="link-box-container">
+          <p class="step-title">Share your link with friends:</p>
+          <div class="link-input-group">
+            <input
+              type="text"
+              id="rate-link"
+              value="{{ share_link }}"
+              readonly
+              class="link-input"
+              onclick="this.select()"
+            />
+            <button
+              onclick="window.copyRateLink()"
+              class="secondary-btn"
+              style="width: auto; padding: 0 20px; flex-shrink: 0"
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-action-group">
+        <a href="/dashboard/{{ my_id }}" class="primary-btn" style="margin: 0"
+          >View Results</a
+        >
+      </div>
+    </div>
+    <div class="page-right">
+      <div class="page-header-group">
+        <h2 class="page-header">Rate Others!</h2>
+        <p class="page-desc">Create a personal scrapbook of your friends.</p>
+      </div>
+      <div class="page-middle-group">
+        <div class="hero-polaroid-stack">
+          <div class="stack-photo p1">
+            <div class="polaroid-tape"></div>
+            <div class="stack-img">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.06-2.2.03-1.68 3.37-2.6 5.06-2.6s5.03.92 5.06 2.6C15.8 19.15 14.03 20 12 20z"
+                />
+              </svg>
+            </div>
+          </div>
+          <div class="stack-photo p2">
+            <div class="polaroid-tape"></div>
+            <div class="stack-img">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.06-2.2.03-1.68 3.37-2.6 5.06-2.6s5.03.92 5.06 2.6C15.8 19.15 14.03 20 12 20z"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-action-group">
+        <a href="/roster/{{ my_id }}" class="primary-btn" style="margin: 0"
+          >Open Scrapbook</a
+        >
+        <button
+          onclick="window.openHomeShareModal()"
+          class="secondary-btn"
+          style="margin: 0"
+        >
+          Share Scrapbook
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="mailOverlay">
+  <div class="mail-drawer-card">
+    <div class="close-modal-btn" onclick="window.closeMailModal()">✕</div>
+    <div class="mail-header-row">
+      <h3 class="mail-header-title">YOUR MAILBOX</h3>
+      <div class="mail-header-actions">
+        <button
+          class="mail-delete-all-btn"
+          onclick="window.promptMailDeleteAll()"
+        >
+          DELETE ALL
+        </button>
+        <button class="mail-read-all-btn" onclick="window.markAllMailRead()">
+          MARK ALL READ
+        </button>
+      </div>
+    </div>
+    <div class="mail-list-container" id="mail-list-box"></div>
+  </div>
+</div>
+
+<div class="modal-overlay stacked-backdrop" id="mailConfirmOverlay">
+  <div class="edit-modal" style="width: 380px; text-align: center">
+    <div class="close-modal-btn" onclick="window.closeMailConfirmModal()">
+      ✕
+    </div>
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 22px;
+      "
+    >
+      CONFIRM DELETE
+    </h3>
+    <p
+      id="mail-confirm-msg"
+      style="
+        color: var(--text-muted);
+        font-weight: 800;
+        font-size: 14px;
+        margin-bottom: 25px;
+        line-height: 1.4;
+      "
+    ></p>
+    <div style="display: flex; gap: 12px; width: 100%">
+      <button
+        class="secondary-btn"
+        onclick="window.closeMailConfirmModal()"
+        style="margin: 0; flex: 1"
+      >
+        Cancel
+      </button>
+      <button
+        class="danger-btn"
+        onclick="window.confirmMailDeleteAction()"
+        style="margin: 0; flex: 1"
+      >
+        Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="homeShareOverlay">
+  <div class="edit-modal" style="width: 380px; text-align: center">
+    <div class="close-modal-btn" onclick="window.closeHomeShareModal()">✕</div>
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+        transition: color 0.8s ease-in-out;
+      "
+    >
+      SHARE SCRAPBOOK
+    </h3>
+    <p
+      style="
+        color: var(--text-muted);
+        font-weight: 700;
+        margin-bottom: 25px;
+        transition: color 0.8s ease-in-out;
+      "
+    >
+      How would you like to share your roster?
+    </p>
+    <div style="display: flex; flex-direction: column; gap: 15px; width: 100%">
+      <button
+        class="primary-btn"
+        onclick="window.executeHomeShare('view')"
+        style="margin: 0"
+      >
+        Share As View Only
+      </button>
+      <button
+        class="secondary-btn"
+        onclick="window.executeHomeShare('template')"
+        style="margin: 0"
+      >
+        Share As Template
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  (() => {
+    const userId = "{{ my_id }}";
+
+    window.closeModalWithAnimation = function (overlayId, callback) {
+      const overlay = document.getElementById(overlayId);
+      if (
+        !overlay ||
+        overlay.style.display === "none" ||
+        overlay.style.display === ""
+      ) {
+        if (callback) callback();
+        return;
+      }
+      overlay.classList.add("modal-closing");
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.classList.remove("modal-closing");
+        if (callback) callback();
+      }, 180);
+    };
+
+    window.copyRateLink = function () {
+      const linkInput = document.getElementById("rate-link");
+      if (!linkInput) return;
+      linkInput.focus();
+      linkInput.select();
+      if (typeof playCopySfx === "function") playCopySfx();
+      else if (typeof playToastSfx === "function") playToastSfx();
+      const doToast = () => {
+        if (typeof showToast === "function") showToast("Link Copied!");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(linkInput.value)
+          .then(doToast)
+          .catch(() => {
+            document.execCommand("copy");
+            doToast();
+          });
+      } else {
+        document.execCommand("copy");
+        doToast();
+      }
+    };
+
+    window.openHomeShareModal = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const modal = document.getElementById("homeShareOverlay");
+      if (modal) {
+        document.body.appendChild(modal);
+        modal.style.zIndex = "var(--z-modal)";
+        modal.style.display = "flex";
+      }
+    };
+
+    window.closeHomeShareModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("homeShareOverlay");
+    };
+
+    window.executeHomeShare = function (mode) {
+      let baseUrl = window.location.origin;
+      let shareUrl =
+        mode === "view"
+          ? `${baseUrl}/view/${userId}`
+          : `${baseUrl}/template/${userId}`;
+      if (typeof playCopySfx === "function") playCopySfx();
+      const doToast = () => {
+        if (typeof showToast === "function")
+          showToast("Link Copied To Clipboard!");
+        window.closeHomeShareModal();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(doToast).catch(doToast);
+      } else {
+        doToast();
+      }
+    };
+
+    if (window.homeKeydownHandler) {
+      document.removeEventListener("keydown", window.homeKeydownHandler);
+    }
+
+    window.homeKeydownHandler = function (e) {
+      const modal = document.getElementById("homeShareOverlay");
+      if (!modal || !document.body.contains(modal)) return;
+      if (e.key === "Enter") {
+        if (
+          modal &&
+          modal.style.display !== "none" &&
+          modal.style.display !== ""
+        ) {
+          e.preventDefault();
+          window.executeHomeShare("view");
+        }
+      }
+    };
+
+    document.addEventListener("keydown", window.homeKeydownHandler);
+  })();
+</script>
+{% endblock %}

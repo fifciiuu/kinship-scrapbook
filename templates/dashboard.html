@@ -1,0 +1,882 @@
+{% extends "base.html" %} {% block head %}
+<style data-page-style="true">
+  .rating-msg,
+  .modal-body {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  .main-container {
+    background: var(--card-bg);
+    border-left: 6px dashed var(--accent);
+    padding: 40px;
+    border-radius: 24px;
+    box-shadow: 0 12px 35px var(--shadow-color);
+    width: 100%;
+    max-width: 980px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+    margin-bottom: 40px;
+  }
+  .dashboard-header-banner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .dashboard-title-text {
+    font-family: "Chewy", system-ui;
+    font-size: 46px;
+    color: var(--accent);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transform: rotate(-1deg);
+    text-shadow:
+      3px 3px 0px var(--accent-light),
+      4px 4px 0px rgba(0, 0, 0, 0.25);
+    transition:
+      color 0.8s ease-in-out,
+      text-shadow 0.8s ease-in-out;
+  }
+  .dashboard-subtitle-text {
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 6px;
+    margin-bottom: 10px;
+    font-weight: 800;
+    font-size: 16px;
+    transition: color 0.8s ease-in-out;
+  }
+  .section-divider-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 15px;
+    margin: 15px 0;
+  }
+  .section-line {
+    flex: 1;
+    height: 2px;
+    border: none;
+    border-top: 2px dashed var(--accent-light);
+    transition: border-color 0.8s ease-in-out;
+  }
+  .section-label {
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 0;
+    transition: color 0.8s ease-in-out;
+  }
+  .gpa-heart-hero {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 10px 0 20px 0;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  .gpa-heart-hero:hover {
+    transform: scale(1.06);
+  }
+  .gpa-heart-hero:active {
+    transform: scale(0.96);
+  }
+  .gpa-heart-hero svg.heart-canvas {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 10px 22px var(--shadow-color));
+    transition: filter 0.4s ease-out;
+  }
+  .gpa-heart-hero .heart-shell {
+    fill: var(--bg-main);
+    stroke: var(--accent-light);
+    stroke-width: 1;
+    transition:
+      fill 0.8s ease-in-out,
+      stroke 0.8s ease-in-out;
+  }
+  .gpa-heart-hero .heart-border-overlay {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.2;
+    transition: stroke 0.8s ease-in-out;
+  }
+  .gpa-heart-score {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: var(--z-accent);
+    color: #fff;
+    font-weight: 900;
+    font-size: 38px;
+    font-family: "Chewy", system-ui, "Nunito", sans-serif;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
+  .gpa-heart-hero.aura-active svg.heart-canvas {
+    filter: drop-shadow(0 0 28px var(--transcendental-glow))
+      drop-shadow(0 12px 25px var(--shadow-color));
+    animation: heartPulse 2s infinite ease-in-out;
+  }
+  @keyframes heartPulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+  .ratings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+    max-height: 620px;
+    overflow-y: auto;
+    padding: 26px 12px 20px 12px;
+    box-sizing: border-box;
+  }
+  @media (max-width: 860px) {
+    .ratings-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 580px) {
+    .ratings-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rating-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 20px;
+    background: var(--card-bg);
+    border-radius: 18px;
+    border: 2px solid var(--accent-light);
+    box-shadow: 0 6px 16px var(--shadow-color);
+    box-sizing: border-box;
+    min-height: 260px;
+    position: relative;
+    transition:
+      transform 0.2s ease-out,
+      box-shadow 0.3s ease-out,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .rating-card:nth-child(odd) {
+    transform: rotate(-1.5deg);
+  }
+  .rating-card:nth-child(even) {
+    transform: rotate(1.5deg);
+  }
+  .rating-card:hover {
+    transform: translateY(-6px) rotate(0deg) !important;
+    box-shadow: 0 12px 28px var(--shadow-color);
+    z-index: var(--z-accent);
+  }
+  .rating-card:active {
+    transform: translateY(-2px) scale(0.98) !important;
+  }
+  .card-washi-tape {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-3.5deg);
+    width: 70px;
+    height: 18px;
+    background: var(--tape);
+    opacity: 0.9;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    z-index: var(--z-accent);
+  }
+  .card-stamp-badge {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    border: 1px dashed var(--accent);
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 9px;
+    letter-spacing: 0.8px;
+    padding: 3px 7px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    transform: rotate(6deg);
+    background: var(--bg-main);
+    box-shadow: 0 2px 6px var(--shadow-color);
+    z-index: var(--z-accent);
+  }
+  .rating-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-right: 75px;
+  }
+  .rater-name {
+    font-weight: 900;
+    color: var(--text-main);
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+    transition: color 0.8s ease-in-out;
+  }
+  .score-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 900;
+    transition: color 0.8s ease-in-out;
+  }
+  .score-badge svg {
+    width: 18px;
+    height: 18px;
+    fill: var(--accent);
+    transition: fill 0.8s ease-in-out;
+  }
+  .rating-msg-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--bg-main);
+    padding: 12px 14px;
+    border-radius: 12px;
+    border-left: 4px solid var(--accent);
+    height: 85px;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .rating-msg {
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: "Chewy", system-ui, "Nunito", sans-serif;
+    margin: 0;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    transition: color 0.8s ease-in-out;
+  }
+  .no-msg-text {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-style: italic;
+    font-weight: 700;
+    margin: 0;
+    text-align: center;
+    opacity: 0.7;
+  }
+  .show-more-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 3px 0 0 0;
+    text-align: left;
+    font-family: "Nunito", sans-serif;
+    text-decoration: underline;
+    transition: transform 0.1s ease;
+  }
+  .show-more-btn:active {
+    transform: scale(0.96);
+  }
+  .card-footer-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-date {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: right;
+    transition: color 0.8s ease-in-out;
+  }
+  .quiz-view-btn {
+    background: var(--bg-main);
+    color: var(--accent);
+    border: 2px solid var(--accent-light);
+    padding: 8px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 900;
+    font-size: 12px;
+    width: 100%;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      transform 0.2s ease;
+    font-family: "Nunito", sans-serif;
+  }
+  .quiz-view-btn:hover {
+    background: var(--accent-light);
+    transform: translateY(-1px);
+  }
+  .quiz-view-btn:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .accordion-placeholder {
+    background: var(--bg-main);
+    color: var(--text-muted);
+    border: 2px dashed var(--accent-light);
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 12px;
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+    opacity: 0.6;
+  }
+  .empty-card-container {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    background: var(--bg-main);
+    border: 3px dashed var(--accent-light);
+    border-radius: 20px;
+    text-align: center;
+  }
+  .sticky-note-modal {
+    background: var(--card-bg);
+    border: 4px dashed var(--accent);
+    border-radius: 20px;
+    padding: 35px 30px 25px 30px;
+    width: 90%;
+    max-width: 480px;
+    box-shadow: 0 15px 40px var(--shadow-color);
+    box-sizing: border-box;
+    position: relative;
+    animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .paperclip-icon {
+    position: absolute;
+    top: -18px;
+    left: 35px;
+    width: 30px;
+    height: 50px;
+    border: 4px solid var(--accent);
+    border-radius: 14px;
+    pointer-events: none;
+    z-index: var(--z-accent);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+  .modal-title {
+    font-weight: 900;
+    color: var(--accent);
+    font-size: 22px;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-weight: 900;
+    font-size: 22px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      transform 0.2s ease;
+    z-index: var(--z-modal-close);
+  }
+  .modal-close:hover {
+    color: var(--accent);
+    transform: scale(1.1);
+  }
+  .modal-close:active {
+    transform: scale(0.95);
+  }
+  .modal-body {
+    color: var(--text-main);
+    font-family: "Chewy", system-ui, "Nunito", sans-serif;
+    font-size: 20px;
+    line-height: 1.5;
+    background: var(--bg-main);
+    padding: 18px;
+    border-radius: 14px;
+    border-left: 5px solid var(--accent);
+    max-height: 260px;
+    overflow-y: auto;
+    word-break: break-word;
+  }
+  .modal-footer {
+    text-align: right;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .quiz-journal-modal {
+    background: var(--card-bg);
+    border: 3px solid var(--accent-light);
+    border-radius: 28px;
+    padding: 35px 40px;
+    width: 95%;
+    max-width: 1150px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    box-sizing: border-box;
+    position: relative;
+    animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .quiz-modal-columns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+  }
+  @media (max-width: 900px) {
+    .quiz-modal-columns {
+      grid-template-columns: 1fr;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+  }
+  .quiz-col {
+    background: var(--bg-main);
+    padding: 20px;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-left: 5px solid var(--accent);
+  }
+  .quiz-col-title {
+    font-weight: 900;
+    font-size: 13px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    border-bottom: 2px dashed var(--accent-light);
+    padding-bottom: 6px;
+  }
+  .quiz-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .quiz-item-q {
+    font-weight: 900;
+    color: var(--text-main);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .quiz-item-a {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 14px;
+  }
+  .main-exit-btn:active {
+    transform: scale(0.95);
+  }
+  .primary-btn:active {
+    transform: translateY(-2px) scale(0.98) !important;
+  }
+  .modal-overlay.modal-closing .sticky-note-modal,
+  .modal-overlay.modal-closing .quiz-journal-modal {
+    animation: modalZoomOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  }
+</style>
+{% endblock %} {% block topbar_left %}
+<a
+  href="/profile/{{ target_id if target_id else '' }}"
+  class="topbar-nav-pill"
+  onclick="if (typeof playNavSfx === 'function') playNavSfx();"
+>
+  <div class="nav-pill-icon">
+    <svg viewBox="0 0 24 24">
+      <path
+        d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+      />
+    </svg>
+  </div>
+  <div class="nav-pill-text"><span>PROFILE</span></div>
+</a>
+{% endblock %} {% block topbar_right %}
+<a
+  href="/"
+  class="main-exit-btn"
+  onclick="if (typeof playCloseSfx === 'function') playCloseSfx();"
+  >✕</a
+>
+{% endblock %} {% block content %}
+<div class="main-container">
+  <div
+    class="washi-tape"
+    style="
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-3.5deg);
+      z-index: var(--z-accent);
+    "
+  ></div>
+  <div class="dashboard-header-banner">
+    <h2 class="dashboard-title-text">Dashboard</h2>
+    <p class="dashboard-subtitle-text">
+      Track your ratings and overall friendship stats
+    </p>
+  </div>
+  <div class="section-divider-header">
+    <hr class="section-line" />
+    <h3 class="section-label">Your Overall Average</h3>
+    <hr class="section-line" />
+  </div>
+  <div
+    class="gpa-heart-hero {% if average >= 10 %}aura-active{% endif %}"
+    id="gpa-heart-container"
+    onclick="window.sloshHeartLiquid()"
+  >
+    <svg viewBox="0 0 24 24" class="heart-canvas">
+      <defs>
+        <linearGradient id="gpa-liquid-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="var(--title-c2)" />
+          <stop offset="100%" stop-color="var(--accent)" />
+        </linearGradient>
+        <clipPath id="gpa-heart-clip">
+          <path
+            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+          />
+        </clipPath>
+      </defs>
+      <path
+        class="heart-shell"
+        d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+      />
+      <g clip-path="url(#gpa-heart-clip)">
+        <path id="gpa-liquid-path" fill="url(#gpa-liquid-grad)" />
+      </g>
+      <path
+        class="heart-border-overlay"
+        d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+      />
+    </svg>
+    <div class="gpa-heart-score">
+      {% if average > 10 %}10+{% else %}{{ "%.1f"|format(average) }}{% endif %}
+    </div>
+  </div>
+  <div class="section-divider-header">
+    <hr class="section-line" />
+    <h3 class="section-label">Your Ratings</h3>
+    <hr class="section-line" />
+  </div>
+  <div class="ratings-grid">
+    {% for row in results %}
+    <div class="rating-card">
+      <div class="card-washi-tape"></div>
+      {% if row.score > 10 %}
+      <div class="card-stamp-badge">RIDE-OR-DIE</div>
+      {% elif row.score >= 7 %}
+      <div class="card-stamp-badge">BESTIES</div>
+      {% elif row.score >= 4 %}
+      <div class="card-stamp-badge">TOLERABLE</div>
+      {% else %}
+      <div class="card-stamp-badge">ACQUAINTANCE</div>
+      {% endif %}
+      <div>
+        <div class="rating-header">
+          <span class="rater-name">{{ row.rater_name or 'Anonymous' }}</span>
+          <div class="score-badge">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+            <span
+              >{% if row.score > 10 %}10+{% else %}{{ row.score }}{% endif
+              %}</span
+            >
+          </div>
+        </div>
+        <div class="rating-msg-container">
+          {% if row.rater_message %}
+          <p class="rating-msg">"{{ row.rater_message }}"</p>
+          {% if row.rater_message|length > 70 %}
+          <button
+            class="show-more-btn"
+            data-rater="{{ row.rater_name or 'Anonymous' }}"
+            data-message="{{ row.rater_message }}"
+            data-date="{{ row.created_at.split()[0] }}"
+            onclick="window.handleShowMore(this)"
+          >
+            Show More
+          </button>
+          {% endif %} {% else %}
+          <p class="no-msg-text">( No note left )</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-footer-slot">
+        {% if row.quiz_data and row.quiz_data is mapping and
+        row.quiz_data.answers and row.quiz_data.answers|length > 0 %}
+        <button
+          class="quiz-view-btn"
+          data-rater="{{ row.rater_name or 'Anonymous' }}"
+          data-answers="{{ row.quiz_data.answers | tojson | safe }}"
+          onclick="window.openQuizAnswersModal(this)"
+        >
+          View Quiz Answers
+        </button>
+        {% else %}
+        <div class="accordion-placeholder">( No Quiz Answers )</div>
+        {% endif %}
+        <span class="card-date">{{ row.created_at.split()[0] }}</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-card-container">
+      <p
+        style="
+          color: var(--text-muted);
+          font-weight: 800;
+          font-size: 16px;
+          margin-bottom: 15px;
+        "
+      >
+        No ratings received yet. Share your link to get rated.
+      </p>
+      <a
+        href="/"
+        class="primary-btn"
+        style="max-width: 220px; padding: 10px 20px; font-size: 15px"
+        >Go To Share Link</a
+      >
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div
+  id="message-modal"
+  class="modal-overlay"
+  onclick="window.closeMessageModal(event)"
+>
+  <div class="sticky-note-modal" onclick="event.stopPropagation()">
+    <div class="paperclip-icon"></div>
+    <div class="modal-header">
+      <span id="modal-rater-name" class="modal-title">Message</span>
+      <button class="modal-close" onclick="window.closeMessageModal()">
+        ✕
+      </button>
+    </div>
+    <div id="modal-message-body" class="modal-body"></div>
+    <div id="modal-date" class="modal-footer"></div>
+  </div>
+</div>
+<div
+  id="quiz-answers-modal"
+  class="modal-overlay"
+  onclick="window.closeQuizAnswersModal(event)"
+>
+  <div class="quiz-journal-modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span id="modal-quiz-rater-name" class="modal-title">Quiz Answers</span>
+      <button class="modal-close" onclick="window.closeQuizAnswersModal()">
+        ✕
+      </button>
+    </div>
+    <div class="quiz-modal-columns">
+      <div class="quiz-col" id="quiz-col-1"></div>
+      <div class="quiz-col" id="quiz-col-2"></div>
+      <div class="quiz-col" id="quiz-col-3"></div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  (() => {
+    const avgScore = parseFloat("{{ average }}") || 0;
+    let sloshAngle = 0;
+    let sloshVel = 0;
+    let wavePhase = 0;
+    let targetRatio = Math.min(1.0, avgScore / 10.5);
+
+    document.querySelectorAll(".modal-overlay").forEach((modal) => {
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+    });
+
+    if (window.gpaLiquidAnimFrame) {
+      cancelAnimationFrame(window.gpaLiquidAnimFrame);
+    }
+
+    window.closeModalWithAnimation = function (overlayId, callback) {
+      const overlay = document.getElementById(overlayId);
+      if (
+        !overlay ||
+        overlay.style.display === "none" ||
+        overlay.style.display === ""
+      ) {
+        if (callback) callback();
+        return;
+      }
+      overlay.classList.add("modal-closing");
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.classList.remove("modal-closing");
+        if (callback) callback();
+      }, 180);
+    };
+    window.sloshHeartLiquid = function () {
+      if (typeof playClickSfx === "function") playClickSfx();
+      if (avgScore < 10.0) {
+        sloshVel += 16.0;
+      }
+    };
+    function animateGpaLiquid() {
+      let springForce = -0.16 * sloshAngle;
+      sloshVel += springForce;
+      sloshVel *= 0.85;
+      sloshAngle += sloshVel;
+      sloshAngle = Math.max(-35, Math.min(35, sloshAngle));
+      wavePhase += 0.08;
+      let minY = 22.2;
+      let maxY = 1.8;
+      let currentY = minY - targetRatio * (minY - maxY);
+      let waveAmp = 0.4 + Math.min(2.5, Math.abs(sloshAngle) * 0.12);
+      let tilt = Math.sin((sloshAngle * Math.PI) / 180) * 4.0;
+      let yLeft = currentY + tilt;
+      let yRight = currentY - tilt;
+      let midY = (yLeft + yRight) / 2;
+      let q1Y = yLeft + Math.sin(wavePhase) * waveAmp;
+      let q2Y = yRight + Math.sin(wavePhase + Math.PI) * waveAmp;
+      let pathEl = document.getElementById("gpa-liquid-path");
+      if (pathEl) {
+        let d = `M -5 26 L -5 ${yLeft.toFixed(2)} Q 6 ${q1Y.toFixed(2)}, 12 ${midY.toFixed(2)} T 29 ${yRight.toFixed(2)} L 29 26 Z`;
+        pathEl.setAttribute("d", d);
+      }
+      window.gpaLiquidAnimFrame = requestAnimationFrame(animateGpaLiquid);
+    }
+    window.gpaLiquidAnimFrame = requestAnimationFrame(animateGpaLiquid);
+    window.handleShowMore = function (btn) {
+      const rater = btn.getAttribute("data-rater");
+      const message = btn.getAttribute("data-message");
+      const date = btn.getAttribute("data-date");
+      window.openMessageModal(rater, message, date);
+    };
+    window.openMessageModal = function (raterName, messageText, dateStr) {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      document.getElementById("modal-rater-name").textContent =
+        "Note from " + raterName;
+      document.getElementById("modal-message-body").textContent =
+        '"' + messageText + '"';
+      document.getElementById("modal-date").textContent =
+        "Submitted on: " + dateStr;
+      const modal = document.getElementById("message-modal");
+      modal.style.zIndex = "var(--z-modal)";
+      modal.style.display = "flex";
+    };
+    window.closeMessageModal = function (event) {
+      if (event && event.target !== event.currentTarget) return;
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("message-modal");
+    };
+    window.openQuizAnswersModal = function (btn) {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const rater = btn.getAttribute("data-rater");
+      const rawAttr = btn.getAttribute("data-answers");
+      if (!rawAttr) return;
+      const cleanAttr = rawAttr.replace(/&quot;/g, '"');
+      const answersData = JSON.parse(cleanAttr);
+      document.getElementById("modal-quiz-rater-name").textContent =
+        "Quiz Answers from " + rater;
+      const col1 = document.getElementById("quiz-col-1");
+      const col2 = document.getElementById("quiz-col-2");
+      const col3 = document.getElementById("quiz-col-3");
+      let html1 = '<div class="quiz-col-title">Questions 1 - 5</div>';
+      let html2 = '<div class="quiz-col-title">Questions 6 - 10</div>';
+      let html3 = '<div class="quiz-col-title">Questions 11 - 15</div>';
+      answersData.forEach((score, index) => {
+        if (typeof quizMatrix !== "undefined" && quizMatrix[index]) {
+          const qStr = quizMatrix[index].q;
+          const aStr = quizMatrix[index].a[score.toString()] || "No Answer";
+          const itemHtml = `<div class="quiz-item"><div class="quiz-item-q">${qStr}</div><div class="quiz-item-a">${aStr}</div></div>`;
+          if (index < 5) html1 += itemHtml;
+          else if (index < 10) html2 += itemHtml;
+          else html3 += itemHtml;
+        }
+      });
+      col1.innerHTML = html1;
+      col2.innerHTML = html2;
+      col3.innerHTML = html3;
+      const quizModal = document.getElementById("quiz-answers-modal");
+      quizModal.style.zIndex = "var(--z-modal)";
+      quizModal.style.display = "flex";
+    };
+    window.closeQuizAnswersModal = function (event) {
+      if (event && event.target !== event.currentTarget) return;
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("quiz-answers-modal");
+    };
+    if (window.dashboardKeydownHandler) {
+      document.removeEventListener("keydown", window.dashboardKeydownHandler);
+    }
+    window.dashboardKeydownHandler = function (e) {
+      const activeContainer = document.querySelector(".main-container");
+      if (!activeContainer || !document.body.contains(activeContainer)) return;
+      if (e.key === "Escape" || e.key === "Enter") {
+        const msgModal = document.getElementById("message-modal");
+        const quizModal = document.getElementById("quiz-answers-modal");
+        if (
+          msgModal &&
+          msgModal.style.display !== "none" &&
+          msgModal.style.display !== ""
+        ) {
+          e.preventDefault();
+          window.closeMessageModal();
+        } else if (
+          quizModal &&
+          quizModal.style.display !== "none" &&
+          quizModal.style.display !== ""
+        ) {
+          e.preventDefault();
+          window.closeQuizAnswersModal();
+        }
+      }
+    };
+    document.addEventListener("keydown", window.dashboardKeydownHandler);
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,3290 @@
+{% extends "base.html" %} {% block head %}
+<link
+  href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"
+  rel="stylesheet"
+/>
+<style data-page-style="true">
+  #roster-search-input,
+  #album-name-input,
+  #edit-name-input,
+  #scrapbook-msg-input {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  .collection-picker-btn {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 40px;
+    background: var(--card-bg);
+    border: 3px solid var(--accent-light);
+    box-shadow: 0 4px 10px var(--shadow-color);
+    height: 50px;
+    transition:
+      box-shadow 0.3s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      transform 0.2s ease;
+    overflow: hidden;
+    z-index: var(--z-topbar-item);
+  }
+  .collection-picker-btn:hover {
+    box-shadow: 0 8px 20px var(--shadow-color);
+    transform: translateY(-2px);
+  }
+  .collection-picker-btn:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .collection-picker-icon {
+    padding: 0 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    background: var(--card-bg);
+    z-index: var(--z-noise);
+    transition: background-color 0.8s ease-in-out;
+  }
+  .collection-picker-icon svg {
+    width: 26px;
+    height: 26px;
+    fill: var(--accent);
+    transition:
+      transform 0.2s ease,
+      fill 0.8s ease-in-out;
+  }
+  .collection-picker-btn:hover .collection-picker-icon svg {
+    transform: scale(1.1);
+  }
+  .collection-picker-text {
+    display: flex;
+    align-items: center;
+    max-width: 0;
+    opacity: 0;
+    transition:
+      max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 0.3s ease;
+    white-space: nowrap;
+  }
+  .collection-picker-text span {
+    font-weight: 900;
+    color: var(--accent);
+    font-size: 18px;
+    letter-spacing: 2px;
+    padding-right: 20px;
+    transition: color 0.8s ease-in-out;
+  }
+  .collection-picker-btn:hover .collection-picker-text {
+    max-width: 150px;
+    opacity: 1;
+  }
+  .main-exit-btn {
+    width: 50px;
+    height: 50px;
+    background: var(--card-bg);
+    border: 3px solid var(--accent-light);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 900;
+    box-shadow: 0 4px 10px var(--shadow-color);
+    transition:
+      transform 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+    z-index: var(--z-topbar-item);
+    cursor: pointer;
+  }
+  .main-exit-btn:hover {
+    transform: scale(1.1);
+    background: var(--bg-main);
+  }
+  .main-exit-btn:active {
+    transform: scale(0.95);
+  }
+  .search-container {
+    width: 100%;
+    max-width: 950px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .traversal-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .nav-arrow {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 10px;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-arrow svg {
+    width: 70px;
+    height: 90px;
+    fill: var(--accent);
+    filter: drop-shadow(3px 5px 0px var(--shadow-color));
+    transition:
+      fill 0.8s ease-in-out,
+      filter 0.8s ease-in-out;
+  }
+  .nav-arrow:not(.disabled):hover {
+    transform: scale(1.1);
+  }
+  .nav-arrow:not(.disabled):active {
+    transform: scale(0.95);
+  }
+  .nav-arrow.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .album-book {
+    background: transparent;
+    width: 100%;
+    max-width: 950px;
+    min-height: 750px;
+    height: 750px;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    border-radius: 12px;
+    box-shadow: 0 20px 50px var(--shadow-color);
+    transition:
+      box-shadow 0.8s ease-in-out,
+      opacity 0.2s ease,
+      transform 0.2s ease;
+    perspective: 2000px;
+    transform-style: preserve-3d;
+  }
+  @keyframes thanosSnap {
+    0% {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      filter: blur(0px) grayscale(0%);
+    }
+    50% {
+      opacity: 0.6;
+      filter: blur(4px) grayscale(80%) sepia(50%);
+      transform: scale(0.98) translateY(-10px) rotate(1deg);
+    }
+    100% {
+      opacity: 0;
+      filter: blur(14px) grayscale(100%);
+      transform: scale(0.85) translateY(-35px) rotate(-3deg);
+    }
+  }
+  .snap-disintegrate {
+    animation: thanosSnap 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
+    pointer-events: none !important;
+  }
+  @keyframes polaroidDropIn {
+    0% {
+      opacity: 0;
+      transform: scale(1.18) translateY(-15px) rotate(4deg);
+    }
+    70% {
+      transform: scale(0.96) translateY(2px) rotate(-2deg);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0) rotate(0deg);
+    }
+  }
+  .card-drop-in {
+    animation: polaroidDropIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes polaroidPeelOut {
+    0% {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+    40% {
+      transform: scale(1.05) rotate(-8deg) translateY(-10px);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.8) rotate(-18deg) translateY(60px);
+      filter: blur(4px);
+    }
+  }
+  .card-peel-out {
+    animation: polaroidPeelOut 0.38s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+    pointer-events: none !important;
+  }
+  @keyframes newAlbumInsert {
+    0% {
+      opacity: 0;
+      transform: translateX(50px) scale(0.92) rotate(3deg);
+    }
+    60% {
+      transform: translateX(-5px) scale(1.02) rotate(-1deg);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1) rotate(0deg);
+    }
+  }
+  .album-sheet-insert {
+    animation: newAlbumInsert 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes foldRightPage {
+    0% {
+      transform: rotateY(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: rotateY(-88deg);
+      opacity: 0.4;
+    }
+  }
+  @keyframes unfoldLeftPage {
+    0% {
+      transform: rotateY(88deg);
+      opacity: 0.4;
+    }
+    100% {
+      transform: rotateY(0deg);
+      opacity: 1;
+    }
+  }
+  @keyframes foldLeftPage {
+    0% {
+      transform: rotateY(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: rotateY(88deg);
+      opacity: 0.4;
+    }
+  }
+  @keyframes unfoldRightPage {
+    0% {
+      transform: rotateY(-88deg);
+      opacity: 0.4;
+    }
+    100% {
+      transform: rotateY(0deg);
+      opacity: 1;
+    }
+  }
+  .fold-right {
+    animation: foldRightPage 0.2s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    z-index: var(--z-accent) !important;
+  }
+  .unfold-left {
+    animation: unfoldLeftPage 0.2s cubic-bezier(0, 0, 0.2, 1) forwards;
+    z-index: var(--z-accent) !important;
+  }
+  .fold-left {
+    animation: foldLeftPage 0.2s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    z-index: var(--z-accent) !important;
+  }
+  .unfold-right {
+    animation: unfoldRightPage 0.2s cubic-bezier(0, 0, 0.2, 1) forwards;
+    z-index: var(--z-accent) !important;
+  }
+  @keyframes transcendentalAuraGlow {
+    0%,
+    100% {
+      box-shadow:
+        0 0 12px var(--transcendental-glow),
+        0 8px 20px var(--shadow-color);
+      border-color: var(--accent);
+    }
+    50% {
+      box-shadow:
+        0 0 22px var(--transcendental-glow),
+        0 10px 25px var(--shadow-color);
+      border-color: var(--title-c2);
+    }
+  }
+  .person-card.transcendental-aura {
+    animation: transcendentalAuraGlow 2.5s infinite ease-in-out;
+  }
+  .book-cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--accent-light);
+    border-radius: 16px;
+    display: flex;
+    padding: 10px;
+    z-index: var(--z-noise);
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.1);
+    transition:
+      background-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .book-cover {
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
+  }
+  .page-wrapper {
+    flex: 1;
+    background: var(--card-bg);
+    border-radius: 8px;
+    box-shadow: inset 2px 2px 10px rgba(0, 0, 0, 0.03);
+    margin: 0 3px;
+    position: relative;
+    overflow: hidden;
+    transition:
+      background-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .page-wrapper {
+    box-shadow: inset 2px 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .binder-spine {
+    position: absolute;
+    left: 50%;
+    top: 30px;
+    bottom: 30px;
+    transform: translateX(-50%);
+    width: 45px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    z-index: var(--z-accent);
+  }
+  .ring {
+    width: 100%;
+    height: 10px;
+    background: linear-gradient(
+      to bottom,
+      var(--card-bg),
+      #bbb,
+      var(--card-bg)
+    );
+    border-radius: 5px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+    position: relative;
+    transition: background 0.8s ease-in-out;
+  }
+  [data-theme="dark"] .ring {
+    background: linear-gradient(
+      to bottom,
+      var(--card-bg),
+      #333,
+      var(--card-bg)
+    );
+  }
+  .ring::before,
+  .ring::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 16px;
+    height: 16px;
+    background: var(--text-main);
+    border-radius: 50%;
+    box-shadow: inset 1px 1px 4px rgba(0, 0, 0, 1);
+    transition: background-color 0.8s ease-in-out;
+  }
+  .ring::before {
+    left: -8px;
+  }
+  .ring::after {
+    right: -8px;
+  }
+  .book-tabs {
+    position: absolute;
+    right: -25px;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    z-index: var(--z-noise);
+  }
+  .tab {
+    width: 35px;
+    height: 45px;
+    background: var(--accent);
+    border-radius: 0 12px 12px 0;
+    box-shadow: 3px 3px 8px var(--shadow-color);
+    transition:
+      background-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  .tab:nth-child(2) {
+    background: var(--title-c2);
+  }
+  .tab:nth-child(3) {
+    background: var(--title-c1);
+  }
+  .album-trash-btn {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: var(--bg-main);
+    border: 3px solid var(--accent-light);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: var(--z-accent);
+    transition:
+      transform 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+    box-shadow: 0 4px 10px var(--shadow-color);
+  }
+  .album-trash-btn:hover {
+    transform: scale(1.1);
+    background: var(--accent-light);
+  }
+  .album-trash-btn:active {
+    transform: scale(0.95);
+  }
+  .album-trash-btn svg {
+    width: 22px;
+    height: 22px;
+    fill: var(--danger-color);
+    transition: fill 0.8s ease-in-out;
+  }
+  .page-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 140px);
+    grid-template-rows: repeat(3, 210px);
+    justify-content: center;
+    align-content: flex-start;
+    gap: 20px;
+    padding: 30px 20px;
+    z-index: var(--z-noise);
+    box-sizing: border-box;
+    position: relative;
+    will-change: transform, opacity;
+    background-color: var(--card-bg);
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent 28px,
+      var(--page-lines) 28px,
+      var(--page-lines) 30px
+    );
+    transition:
+      background-color 0.8s ease-in-out,
+      background-image 0.8s ease-in-out;
+    min-height: 720px;
+  }
+  .left-page-grid {
+    margin: 10px 3px 10px 10px;
+    border-radius: 8px 0 0 8px;
+    padding-right: 45px;
+    padding-left: 20px;
+    transform-origin: right center;
+    box-shadow: inset -5px 0 15px rgba(0, 0, 0, 0.05);
+  }
+  .right-page-grid {
+    margin: 10px 10px 10px 3px;
+    border-radius: 0 8px 8px 0;
+    padding-left: 45px;
+    padding-right: 20px;
+    transform-origin: left center;
+    box-shadow: inset 5px 0 15px rgba(0, 0, 0, 0.05);
+  }
+  .person-card {
+    width: 140px;
+    height: 210px;
+    background: var(--card-bg);
+    border: 4px solid var(--accent-light);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+    box-sizing: border-box;
+    box-shadow: 0 8px 20px var(--shadow-color);
+    position: relative;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .person-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px var(--shadow-color);
+  }
+  .person-card:active {
+    transform: translateY(-2px) scale(0.97);
+  }
+  .card-washi-tape {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-3.5deg);
+    width: 55px;
+    height: 16px;
+    background: var(--tape);
+    opacity: 0.9;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    z-index: var(--z-accent);
+    pointer-events: none;
+  }
+  .mini-heart-badge {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    width: 45px;
+    height: 45px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: var(--z-accent);
+  }
+  .mini-heart-badge svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0px 2px 4px var(--shadow-color));
+  }
+  .mini-heart-badge span {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    font-family: "Nunito", sans-serif;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+  }
+  .image-placeholder {
+    width: 85px;
+    height: 85px;
+    background: var(--bg-main);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--accent);
+    overflow: hidden;
+    transition:
+      background-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+  }
+  .image-placeholder img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .image-placeholder svg {
+    width: 48px;
+    height: 48px;
+    fill: var(--accent);
+    flex-shrink: 0;
+    transition: fill 0.8s ease-in-out;
+  }
+  .name-text {
+    font-weight: 900;
+    color: var(--accent);
+    margin-bottom: 10px;
+    font-size: 15px;
+    text-transform: uppercase;
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.8s ease-in-out;
+  }
+  .message-btn {
+    background: var(--bg-main);
+    color: var(--accent);
+    border: 2px solid var(--accent-light);
+    padding: 6px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 900;
+    font-size: 12px;
+    width: 100%;
+    transition:
+      background-color 0.2s ease,
+      transform 0.1s ease,
+      color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+    font-family: "Nunito", sans-serif;
+  }
+  .message-btn:hover {
+    background: var(--accent-light);
+    transform: scale(1.05);
+  }
+  .message-btn:active {
+    transform: scale(0.96);
+  }
+  .add-card {
+    justify-content: center;
+    font-size: 70px;
+    color: var(--accent);
+    cursor: pointer;
+    background: var(--bg-main);
+    border: 4px dashed var(--accent);
+    border-radius: 20px;
+    width: 140px;
+    height: 210px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    box-shadow: 0 8px 20px var(--shadow-color);
+    position: relative;
+    transition:
+      transform 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out;
+  }
+  .add-card:hover {
+    transform: translateY(-5px);
+    background: var(--accent-light);
+  }
+  .add-card:active {
+    transform: translateY(-2px) scale(0.97);
+  }
+  .action-row {
+    width: 100%;
+    max-width: 950px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-top: 20px;
+    gap: 20px;
+  }
+  .action-left {
+    display: flex;
+    justify-content: flex-start;
+  }
+  .action-center {
+    display: flex;
+    justify-content: center;
+    position: relative;
+  }
+  .action-right {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .disabled-btn {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .disabled-btn:hover {
+    transform: none !important;
+    box-shadow: 0 8px 20px var(--shadow-color) !important;
+  }
+  .album-header-input {
+    background: var(--accent);
+    border: 3px solid var(--card-bg);
+    text-align: center;
+    font-family: "Nunito", sans-serif;
+    font-weight: 900;
+    font-size: 28px;
+    color: var(--btn-text);
+    text-transform: uppercase;
+    width: 300px;
+    padding: 12px 20px;
+    border-radius: 40px;
+    outline: none;
+    transition:
+      background-color 0.8s ease-in-out,
+      box-shadow 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+    box-shadow: 0 8px 20px var(--shadow-color);
+  }
+  .album-header-input:focus {
+    background: var(--title-c2);
+    box-shadow: 0 10px 25px var(--shadow-color);
+  }
+  .ready-badge {
+    background: #a8e6cf;
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 900;
+    font-size: 11px;
+    position: absolute;
+    top: -15px;
+    right: -20px;
+    box-shadow: 0 4px 10px rgba(168, 230, 207, 0.4);
+    display: none;
+    animation: pulse 2s infinite;
+    letter-spacing: 1px;
+  }
+  @keyframes pulse {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  .square-add-card {
+    justify-content: center;
+    font-size: 50px;
+    color: var(--accent);
+    cursor: pointer;
+    background: var(--bg-main);
+    border: 4px dashed var(--accent);
+    border-radius: 16px;
+    width: 105px;
+    height: 105px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    transition:
+      transform 0.2s ease,
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+  }
+  .square-add-card:hover {
+    transform: scale(1.05);
+    background: var(--accent-light);
+  }
+  .square-add-card:active {
+    transform: scale(0.96);
+  }
+  .square-add-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(2px) brightness(0.8);
+    transition: filter 0.3s;
+  }
+  .pencil-overlay-badge {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .pencil-overlay-badge svg {
+    width: 32px;
+    height: 32px;
+    fill: #ffffff !important;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+  }
+  .edit-input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 2px solid var(--accent-light);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    box-sizing: border-box;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: "Nunito", sans-serif;
+    outline: none;
+    transition:
+      background-color 0.8s ease-in-out,
+      color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  .edit-input:focus {
+    border-color: var(--accent);
+  }
+  .edit-buttons {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 15px;
+    gap: 10px;
+  }
+  .full-screen-quiz-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: var(--z-confirm);
+  }
+  .quiz-container-box {
+    background: var(--card-bg);
+    border: 6px dashed var(--accent);
+    border-radius: 20px;
+    padding: 40px 30px 30px 30px;
+    width: 90%;
+    max-width: 580px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 15px 40px var(--shadow-color);
+    box-sizing: border-box;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out;
+  }
+  #internal-quiz-steps {
+    width: 100%;
+    flex-grow: 1;
+    overflow-y: auto;
+    padding-right: 5px;
+    margin-bottom: 20px;
+  }
+  #internal-quiz-steps::-webkit-scrollbar {
+    width: 6px;
+  }
+  #internal-quiz-steps::-webkit-scrollbar-thumb {
+    background: var(--accent-light);
+    border-radius: 3px;
+  }
+  .question-step {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+  }
+  .question-step.active {
+    display: flex;
+  }
+  .category-title {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .quiz-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--accent);
+    margin-top: 0;
+    margin-bottom: 20px;
+    line-height: 1.3;
+  }
+  .radio-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    background: var(--bg-main);
+    border: 2px solid var(--accent-light);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .radio-label:hover {
+    border-color: var(--accent);
+  }
+  .radio-label:active {
+    transform: scale(0.98);
+  }
+  .radio-label input[type="radio"] {
+    accent-color: var(--accent);
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  .option-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    width: 100%;
+    margin-top: auto;
+  }
+  .btn-prev {
+    background: var(--card-bg);
+    color: var(--text-muted);
+    border: 2px solid var(--accent-light);
+    padding: 12px 25px;
+    border-radius: 20px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: "Nunito", sans-serif;
+    transition: background-color 0.2s ease;
+  }
+  .btn-prev:hover:not(:disabled) {
+    background: var(--bg-main);
+  }
+  .btn-prev:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .btn-prev:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .collection-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin-top: 15px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .collection-item-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    background: var(--bg-main);
+    border: 2px solid var(--accent-light);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-weight: 800;
+    cursor: pointer;
+    font-family: "Nunito", sans-serif;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      transform 0.2s ease;
+  }
+  .collection-item-btn:hover,
+  .collection-item-btn.active-collection {
+    border-color: var(--accent);
+  }
+  .collection-item-btn:active {
+    transform: scale(0.98);
+  }
+  .transfer-modal {
+    background: var(--card-bg);
+    border: 6px solid var(--accent-light);
+    border-radius: 20px;
+    padding: 30px;
+    width: 400px;
+    max-width: 90%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    box-shadow: 0 15px 40px var(--shadow-color);
+  }
+  .transfer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin-top: 15px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .transfer-btn {
+    padding: 12px;
+    background: var(--bg-main);
+    border: 2px solid var(--accent-light);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-family: "Nunito", sans-serif;
+    text-transform: uppercase;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.2s ease;
+  }
+  .transfer-btn:hover {
+    border-color: var(--accent);
+    background: var(--card-bg);
+  }
+  .transfer-btn:active {
+    transform: scale(0.96);
+  }
+  .transfer-btn.current-album {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .scrapbook-text {
+    width: 100%;
+    height: 180px;
+    background: var(--bg-main);
+    border: 3px dashed var(--accent);
+    border-radius: 14px;
+    padding: 18px;
+    box-sizing: border-box;
+    font-family: "Chewy", system-ui, "Nunito", sans-serif;
+    font-size: 20px;
+    color: var(--text-main);
+    outline: none;
+    resize: none;
+    line-height: 1.5;
+    transition:
+      background-color 0.8s ease-in-out,
+      border-color 0.8s ease-in-out,
+      color 0.8s ease-in-out;
+    margin-bottom: 20px;
+  }
+  .scrapbook-text::placeholder {
+    color: var(--text-muted);
+    opacity: 0.6;
+  }
+  .scrapbook-text::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scrapbook-text::-webkit-scrollbar-thumb {
+    background: var(--accent-light);
+    border-radius: 3px;
+  }
+  @keyframes viewSwapPop {
+    0% {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .view-swap-anim {
+    animation: viewSwapPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes modalZoomOut {
+    0% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.82);
+    }
+  }
+  @keyframes overlayFadeOut {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .modal-overlay.modal-closing,
+  .full-screen-quiz-modal.modal-closing {
+    animation: overlayFadeOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+    pointer-events: none !important;
+  }
+  .modal-overlay.modal-closing .edit-modal,
+  .modal-overlay.modal-closing .transfer-modal,
+  .modal-overlay.modal-closing .message-modal,
+  .full-screen-quiz-modal.modal-closing .quiz-container-box {
+    animation: modalZoomOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  }
+  .primary-btn:active,
+  .secondary-btn:active,
+  .danger-btn:active,
+  .success-btn:active {
+    transform: translateY(-2px) scale(0.98) !important;
+  }
+</style>
+{% endblock %} {% block topbar_center %}
+<div class="collection-picker-btn" onclick="window.openCollectionModal()">
+  <div class="collection-picker-icon">
+    <svg viewBox="0 0 24 24">
+      <path
+        d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"
+      />
+    </svg>
+  </div>
+  <div class="collection-picker-text"><span>COLLECTION</span></div>
+</div>
+{% endblock %} {% block topbar_right %}
+<a
+  href="/"
+  class="main-exit-btn"
+  onclick="if (typeof playCloseSfx === 'function') playCloseSfx();"
+  >✕</a
+>
+{% endblock %} {% block content %}
+<div class="search-container">
+  <input
+    type="text"
+    id="roster-search-input"
+    placeholder="Search friends by name..."
+    class="edit-input"
+    style="max-width: 400px; margin: 0"
+    onkeyup="window.filterRoster()"
+  />
+</div>
+<div class="traversal-wrapper">
+  <button
+    class="nav-arrow disabled"
+    id="prev-album-btn"
+    onclick="window.changeAlbum(-1)"
+  >
+    <svg viewBox="0 0 24 24">
+      <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z" />
+    </svg>
+  </button>
+  <div class="album-book">
+    <div class="book-cover">
+      <div class="page-wrapper"></div>
+      <div class="page-wrapper"></div>
+    </div>
+    <div class="binder-spine">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <div class="book-tabs">
+      <div class="tab"></div>
+      <div class="tab"></div>
+      <div class="tab"></div>
+    </div>
+    <button
+      class="album-trash-btn"
+      id="album-trash-btn"
+      onclick="window.openDeleteAlbumModal()"
+    >
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+        />
+      </svg>
+    </button>
+    <div class="page-grid left-page-grid" id="left-page-grid"></div>
+    <div class="page-grid right-page-grid" id="right-page-grid"></div>
+  </div>
+  <button class="nav-arrow" id="next-album-btn"></button>
+</div>
+<div class="action-row">
+  <div class="action-left" id="action-left-container">
+    <a href="/compare/{{ owner_id }}" class="primary-btn" id="compare-btn"
+      >COMPARE FRIENDS</a
+    >
+  </div>
+  <div class="action-center">
+    <input
+      type="text"
+      id="album-name-input"
+      class="album-header-input"
+      value="ALBUM 1"
+    />
+    <div id="compare-ready-badge" class="ready-badge">COMPARE READY</div>
+  </div>
+  <div class="action-right">
+    <button class="primary-btn" onclick="window.openShareModal()">
+      SHARE TO OTHERS
+    </button>
+  </div>
+</div>
+<input
+  type="file"
+  id="image-upload-input"
+  accept="image/*"
+  style="display: none"
+  onchange="window.openCropModal(event)"
+/>
+<textarea id="hidden-message-store" style="display: none"></textarea>
+<div class="modal-overlay" id="addAlbumOverlay">
+  <div class="edit-modal" style="width: 320px; text-align: center">
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+      "
+    >
+      NEW ALBUM
+    </h3>
+    <p style="color: var(--text-muted); font-weight: 700; margin-bottom: 25px">
+      Do you want to add a new album to your scrapbook?
+    </p>
+    <div class="edit-buttons" style="margin-top: 0">
+      <button class="danger-btn" onclick="window.closeAddAlbumModal()">
+        NO
+      </button>
+      <button class="success-btn" onclick="window.confirmAddAlbum()">
+        YES
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="deleteAlbumOverlay">
+  <div class="edit-modal" style="width: 320px; text-align: center">
+    <h3
+      style="
+        color: var(--danger-color);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+      "
+    >
+      DELETE ALBUM?
+    </h3>
+    <p style="color: var(--text-muted); font-weight: 700; margin-bottom: 25px">
+      This will completely delete all the profiles inside. This action cannot be
+      undone.
+    </p>
+    <div
+      class="edit-buttons"
+      style="
+        margin-top: 0;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+      "
+    >
+      <button
+        style="
+          background: var(--card-bg);
+          color: var(--text-muted);
+          border: 2px solid var(--text-muted);
+          padding: 12px 30px;
+          border-radius: 20px;
+          font-weight: 900;
+          cursor: pointer;
+          font-family: &quot;Nunito&quot;, sans-serif;
+          box-shadow: none;
+          transition: transform 0.2s ease;
+          margin: 0;
+        "
+        onclick="window.closeDeleteAlbumModal()"
+      >
+        CANCEL
+      </button>
+      <button
+        style="
+          background: var(--danger-color);
+          color: var(--btn-text);
+          border: 2px solid var(--danger-color);
+          padding: 12px 30px;
+          border-radius: 20px;
+          font-weight: 900;
+          cursor: pointer;
+          font-family: &quot;Nunito&quot;, sans-serif;
+          box-shadow: 0 4px 10px rgba(255, 107, 107, 0.3);
+          transition: transform 0.2s ease;
+          margin: 0;
+        "
+        onclick="window.confirmDeleteAlbum()"
+      >
+        DELETE
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="collectionOverlay">
+  <div class="edit-modal" style="width: 400px; max-width: 90%">
+    <div class="close-modal-btn" onclick="window.closeCollectionModal()">✕</div>
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+        text-align: center;
+      "
+    >
+      SCRAPBOOK COLLECTION
+    </h3>
+    <p
+      style="
+        color: var(--text-muted);
+        font-weight: 700;
+        margin-bottom: 5px;
+        text-align: center;
+        font-size: 14px;
+      "
+    >
+      Switch between your active scrapbooks instantly.
+    </p>
+    <div class="collection-list-container" id="collection-list"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="shareOverlay">
+  <div class="edit-modal" style="width: 380px; text-align: center">
+    <div class="close-modal-btn" onclick="window.closeShareModal()">✕</div>
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+      "
+    >
+      SHARE SCRAPBOOK
+    </h3>
+    <p style="color: var(--text-muted); font-weight: 700; margin-bottom: 25px">
+      How would you like to share your roster?
+    </p>
+    <div style="display: flex; flex-direction: column; gap: 15px; width: 100%">
+      <button
+        class="primary-btn"
+        onclick="window.executeShare('view')"
+        style="margin: 0"
+      >
+        Share As View Only
+      </button>
+      <button
+        class="primary-btn"
+        onclick="window.executeShare('template')"
+        style="
+          margin: 0;
+          background: var(--card-bg);
+          color: var(--accent);
+          border-color: var(--accent-light);
+        "
+      >
+        Share As Template
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="editOverlay">
+  <div class="edit-modal" style="width: 360px">
+    <div class="close-modal-btn" onclick="window.closeEditModal()">✕</div>
+    <div
+      id="edit-main-view"
+      style="
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      "
+    >
+      <div
+        class="square-add-card"
+        id="edit-image-preview"
+        onclick="document.getElementById('image-upload-input').click()"
+      >
+        +
+      </div>
+      <input
+        type="text"
+        id="edit-name-input"
+        class="edit-input"
+        placeholder="NAME"
+        maxlength="50"
+      />
+      <div style="display: flex; width: 100%; gap: 10px; margin-bottom: 12px">
+        <button
+          class="message-btn"
+          style="
+            background: var(--card-bg);
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            padding: 10px;
+            font-size: 13px;
+            flex: 1;
+          "
+          onclick="window.showMiniSlider()"
+        >
+          SCORE & METRICS
+        </button>
+        <button
+          class="message-btn"
+          style="
+            background: var(--bg-main);
+            color: var(--accent);
+            border: 2px solid var(--accent-light);
+            padding: 10px;
+            font-size: 13px;
+            flex: 1;
+          "
+          onclick="window.openMessageModalFromEdit()"
+        >
+          MESSAGE
+        </button>
+      </div>
+      <div
+        style="display: flex; width: 100%; gap: 10px; margin-bottom: 12px"
+        id="transfer-btn-row"
+      >
+        <button
+          class="message-btn"
+          style="
+            background: var(--card-bg);
+            color: var(--text-muted);
+            border: 2px solid var(--text-muted);
+            padding: 10px;
+            font-size: 13px;
+            flex: 1;
+          "
+          onclick="window.openTransferModal('move')"
+        >
+          MOVE
+        </button>
+        <button
+          class="message-btn"
+          style="
+            background: var(--card-bg);
+            color: var(--text-muted);
+            border: 2px solid var(--text-muted);
+            padding: 10px;
+            font-size: 13px;
+            flex: 1;
+          "
+          onclick="window.openTransferModal('duplicate')"
+        >
+          DUPLICATE
+        </button>
+      </div>
+      <button
+        class="danger-btn"
+        id="remove-photo-btn"
+        style="width: 100%; margin-bottom: 15px; display: none"
+        onclick="window.removeFriendPhoto()"
+      >
+        REMOVE PHOTO
+      </button>
+      <div class="edit-buttons">
+        <button
+          class="danger-btn"
+          id="delete-profile-btn"
+          onclick="window.deleteProfile()"
+        >
+          DELETE
+        </button>
+        <button class="success-btn" onclick="window.saveProfile()">DONE</button>
+      </div>
+    </div>
+    <div
+      id="edit-slider-view"
+      style="
+        width: 100%;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+      "
+    >
+      <h3
+        style="
+          color: var(--accent);
+          margin-top: 0;
+          margin-bottom: 5px;
+          font-weight: 900;
+          font-size: 24px;
+        "
+      >
+        Assign Score
+      </h3>
+      <h5
+        id="mini-dynamic-status"
+        style="
+          color: var(--text-muted);
+          margin-top: 0;
+          margin-bottom: 15px;
+          font-weight: 700;
+          text-align: center;
+          min-height: 30px;
+        "
+      >
+        Slide to assign score
+      </h5>
+      <div
+        style="
+          position: relative;
+          width: 65px;
+          height: 65px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          margin-bottom: 15px;
+        "
+      >
+        <svg
+          style="
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: var(--z-noise);
+            filter: drop-shadow(0px 4px 6px var(--shadow-color));
+          "
+          viewBox="0 0 24 24"
+          fill="var(--accent)"
+        >
+          <path
+            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+          />
+        </svg>
+        <div
+          id="mini-score-display"
+          style="
+            position: absolute;
+            top: 44%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: var(--z-accent);
+            color: #fff;
+            font-weight: 900;
+            font-size: 18px;
+            font-family: &quot;Nunito&quot;, sans-serif;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+          "
+        >
+          0.0
+        </div>
+      </div>
+      <div class="slider-row">
+        <button class="adjust-btn" onclick="window.adjustMiniValue(-1)">
+          -1
+        </button>
+        <button class="adjust-btn" onclick="window.adjustMiniValue(-0.5)">
+          -0.5
+        </button>
+        <div class="slider-wrapper" style="margin: 0 10px">
+          <div id="aura-mini" class="horizontal-aura"></div>
+          <input
+            type="range"
+            id="mini-scale"
+            class="mini-slider"
+            min="0"
+            max="10.5"
+            step="0.5"
+            value="0"
+            oninput="window.handleMainSliderManualInput()"
+          />
+        </div>
+        <button class="adjust-btn" onclick="window.adjustMiniValue(0.5)">
+          +0.5
+        </button>
+        <button class="adjust-btn" onclick="window.adjustMiniValue(1)">
+          +1
+        </button>
+      </div>
+      <div style="width: 100%; margin-bottom: 25px">
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+          "
+        >
+          <span
+            style="
+              width: 100px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+            "
+            >COMMUNICATION</span
+          >
+          <div class="slider-wrapper sub-wrapper">
+            <div id="aura-comm" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-comm-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-comm-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+            "
+            >0</span
+          >
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+          "
+        >
+          <span
+            style="
+              width: 100px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+            "
+            >TRUST</span
+          >
+          <div class="slider-wrapper sub-wrapper">
+            <div id="aura-trust" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-trust-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-trust-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+            "
+            >0</span
+          >
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+          "
+        >
+          <span
+            style="
+              width: 100px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+            "
+            >SUPPORT</span
+          >
+          <div class="slider-wrapper sub-wrapper">
+            <div id="aura-support" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-support-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-support-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+            "
+            >0</span
+          >
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+          "
+        >
+          <span
+            style="
+              width: 100px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+            "
+            >VALUES</span
+          >
+          <div class="slider-wrapper sub-wrapper">
+            <div id="aura-values" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-values-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-values-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+            "
+            >0</span
+          >
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span
+            style="
+              width: 100px;
+              color: var(--text-main);
+              font-size: 11px;
+              font-weight: 900;
+            "
+            >ENJOYMENT</span
+          >
+          <div class="slider-wrapper sub-wrapper">
+            <div id="aura-enjoy" class="horizontal-aura"></div>
+            <input
+              type="range"
+              id="sub-enjoy-input"
+              class="sub-slider"
+              min="0"
+              max="10.5"
+              step="0.5"
+              value="0"
+            />
+          </div>
+          <span
+            id="sub-enjoy-val"
+            style="
+              width: 25px;
+              text-align: right;
+              color: var(--accent);
+              font-weight: 900;
+              font-size: 13px;
+            "
+            >0</span
+          >
+        </div>
+      </div>
+      <div style="display: flex; width: 100%; gap: 15px">
+        <button
+          class="message-btn"
+          style="
+            background: var(--card-bg);
+            color: var(--accent);
+            border: 2px solid var(--accent-light);
+            padding: 12px;
+            font-size: 14px;
+            flex: 1;
+          "
+          onclick="window.openInternalQuiz()"
+        >
+          TAKE QUIZ
+        </button>
+        <button
+          class="success-btn"
+          style="padding: 12px; font-size: 14px; flex: 1; margin: 0"
+          onclick="window.hideMiniSlider()"
+        >
+          CONFIRM
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay stacked-backdrop" id="transferOverlay">
+  <div class="transfer-modal">
+    <div class="close-modal-btn" onclick="window.closeTransferModal()">✕</div>
+    <h3
+      id="transfer-title"
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+        text-align: center;
+        text-transform: uppercase;
+      "
+    >
+      TRANSFER TO:
+    </h3>
+    <div class="transfer-grid" id="transfer-grid"></div>
+  </div>
+</div>
+<div class="modal-overlay stacked-backdrop" id="cropOverlay">
+  <div class="edit-modal" style="width: 380px">
+    <h3
+      style="
+        color: var(--accent);
+        margin-top: 0;
+        font-weight: 900;
+        font-size: 24px;
+      "
+    >
+      Crop Photo
+    </h3>
+    <div class="cropper-container">
+      <img id="cropper-image" src="" style="max-width: 100%; display: block" />
+    </div>
+    <div class="edit-buttons" style="margin-top: 0">
+      <button class="danger-btn" onclick="window.closeCropModal()">
+        CANCEL
+      </button>
+      <button class="success-btn" onclick="window.applyCrop()">CROP</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay stacked-backdrop" id="msgOverlay">
+  <div class="message-modal">
+    <div class="close-modal-btn" onclick="window.closeMessageModalFully()">
+      ✕
+    </div>
+    <div class="paperclip"></div>
+    <textarea
+      id="scrapbook-msg-input"
+      class="scrapbook-text"
+      placeholder="Enter your thoughts about this person"
+      oninput="
+        document.getElementById('hidden-message-store').value = this.value
+      "
+    ></textarea>
+    <div
+      class="message-done-row"
+      style="
+        display: flex;
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      "
+    >
+      <button class="danger-btn" onclick="window.clearNote()">
+        CLEAR NOTE
+      </button>
+      <button class="success-btn" onclick="window.returnFromMessageModal()">
+        DONE
+      </button>
+    </div>
+  </div>
+</div>
+<div class="full-screen-quiz-modal" id="quizOverlay">
+  <div class="quiz-container-box">
+    <div class="close-modal-btn" onclick="window.closeQuizModal()">✕</div>
+    <div id="internal-quiz-steps"></div>
+    <div class="nav-row">
+      <button class="btn-prev" id="quiz-prev-btn" disabled>Prev</button>
+      <button class="success-btn" id="quiz-next-btn" style="margin: 0" disabled>
+        Next
+      </button>
+    </div>
+  </div>
+</div>
+<script id="friends-data" type="application/json">
+  {{ friends | tojson | safe }}
+</script>
+<script id="albums-data" type="application/json">
+  {{ albums | tojson | safe }}
+</script>
+<script id="valid-albums-data" type="application/json">
+  {{ valid_albums | tojson | safe }}
+</script>
+{% endblock %} {% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+  window.initRosterPage = function () {
+    document
+      .querySelectorAll(".modal-overlay, .full-screen-quiz-modal")
+      .forEach((modal) => {
+        if (modal.parentElement !== document.body) {
+          document.body.appendChild(modal);
+        }
+      });
+
+    const ownerId = "{{ owner_id }}";
+    const friendsDataEl = document.getElementById("friends-data");
+    const albumsDataEl = document.getElementById("albums-data");
+    const validAlbumsDataEl = document.getElementById("valid-albums-data");
+    if (!friendsDataEl || !albumsDataEl || !validAlbumsDataEl) return;
+    let allFriends = JSON.parse(friendsDataEl.textContent);
+    let albumNames = JSON.parse(albumsDataEl.textContent);
+    let validAlbums = JSON.parse(validAlbumsDataEl.textContent);
+    const urlParams = new URLSearchParams(window.location.search);
+    let urlAlbum = parseInt(urlParams.get("album"), 10);
+    let savedIndex = parseInt(sessionStorage.getItem("rosterAlbumIndex"), 10);
+    let currentAlbumIndex = urlAlbum || savedIndex || 1;
+    let maxAlbumIndex =
+      Object.keys(albumNames).length === 0
+        ? 1
+        : Math.max(...Object.keys(albumNames).map(Number));
+    if (currentAlbumIndex > maxAlbumIndex) currentAlbumIndex = maxAlbumIndex;
+    let saveTimeout;
+    let currentEditingId = null;
+    let currentImageData = null;
+    let cropperInstance = null;
+    let currentSubmetrics = {
+      comm_score: null,
+      trust_score: null,
+      support_score: null,
+      values_score: null,
+      enjoy_score: null,
+    };
+    let qStep = 1;
+    let transferActionType = "";
+    let isFlipping = false;
+    let newlyAddedFriendId = null;
+
+    function setParentModalBackdrop(isStacked) {
+      const editOverlay = document.getElementById("editOverlay");
+      if (editOverlay) {
+        if (isStacked) editOverlay.classList.add("stacked-backdrop");
+        else editOverlay.classList.remove("stacked-backdrop");
+      }
+    }
+
+    window.closeModalWithAnimation = function (overlayId, callback) {
+      const overlay = document.getElementById(overlayId);
+      if (
+        !overlay ||
+        overlay.style.display === "none" ||
+        overlay.style.display === ""
+      ) {
+        if (callback) callback();
+        return;
+      }
+      overlay.classList.add("modal-closing");
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.classList.remove("modal-closing");
+        if (callback) callback();
+      }, 180);
+    };
+    window.syncSessionCache = function () {
+      sessionStorage.setItem("cachedFriends", JSON.stringify(allFriends));
+      sessionStorage.setItem("cachedAlbums", JSON.stringify(albumNames));
+      sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+    };
+    window.hasSubmetrics = function (f) {
+      if (!f) return false;
+      const keys = [
+        "comm_score",
+        "trust_score",
+        "support_score",
+        "values_score",
+        "enjoy_score",
+      ];
+      return keys.some((k) => {
+        const v = f[k];
+        return (
+          v !== null &&
+          v !== undefined &&
+          v !== "" &&
+          v !== "None" &&
+          v !== "null"
+        );
+      });
+    };
+    window.checkAlbumCanCompare = function (albumIdx) {
+      const friendsInAlbum = allFriends.filter(
+        (f) => (parseInt(f.album_index, 10) || 1) === albumIdx,
+      );
+      const friendsWithMetrics = friendsInAlbum.filter(window.hasSubmetrics);
+      return friendsWithMetrics.length >= 2;
+    };
+    window.recalculateValidAlbums = function () {
+      validAlbums = [];
+      for (let i = 1; i <= maxAlbumIndex; i++) {
+        if (window.checkAlbumCanCompare(i)) validAlbums.push(i);
+      }
+    };
+    window.initCollection = function () {
+      let currentCookieId = getCookieUserId();
+      let mainId = localStorage.getItem("mainScrapbookId");
+      if (!mainId && currentCookieId)
+        localStorage.setItem("mainScrapbookId", currentCookieId);
+    };
+    window.initCollection();
+    window.openCollectionModal = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      let list = document.getElementById("collection-list");
+      if (!list) return;
+      list.innerHTML = "";
+      let currentCookieId = getCookieUserId();
+      let mainId = localStorage.getItem("mainScrapbookId");
+      let templates = JSON.parse(
+        localStorage.getItem("scrapbookCollection") || "[]",
+      );
+      let mainBtn = document.createElement("button");
+      mainBtn.className = "collection-item-btn";
+      if (currentCookieId === mainId)
+        mainBtn.classList.add("active-collection");
+      mainBtn.innerHTML = `<span>My Main Scrapbook</span>${currentCookieId === mainId ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : ""}`;
+      mainBtn.onclick = () => window.switchScrapbook(mainId);
+      list.appendChild(mainBtn);
+      templates.forEach((t) => {
+        let tBtn = document.createElement("button");
+        tBtn.className = "collection-item-btn";
+        if (currentCookieId === t.id) tBtn.classList.add("active-collection");
+        tBtn.innerHTML = `<span>${sanitizeString(t.name)}</span>${currentCookieId === t.id ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : ""}`;
+        tBtn.onclick = () => window.switchScrapbook(t.id);
+        list.appendChild(tBtn);
+      });
+      const collectionOverlay = document.getElementById("collectionOverlay");
+      collectionOverlay.style.zIndex = "var(--z-modal)";
+      collectionOverlay.style.display = "flex";
+    };
+    window.closeCollectionModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("collectionOverlay");
+    };
+    window.switchScrapbook = function (targetId) {
+      if (!targetId) return;
+      if (typeof playNavSfx === "function") playNavSfx();
+      document.cookie =
+        "user_id=" + targetId + "; max-age=" + 60 * 60 * 24 * 365 + "; path=/";
+      sessionStorage.setItem("rosterAlbumIndex", 1);
+      window.location.href = "/roster/" + targetId;
+    };
+    window.openShareModal = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const shareOverlay = document.getElementById("shareOverlay");
+      shareOverlay.style.zIndex = "var(--z-modal)";
+      shareOverlay.style.display = "flex";
+    };
+    window.closeShareModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("shareOverlay");
+    };
+    window.executeShare = function (mode) {
+      let baseUrl = window.location.origin;
+      let shareUrl =
+        mode === "view"
+          ? `${baseUrl}/view/${ownerId}`
+          : `${baseUrl}/template/${ownerId}`;
+      if (typeof playCopySfx === "function") playCopySfx();
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        if (typeof showToast === "function")
+          showToast("Link Copied To Clipboard!");
+        window.closeShareModal();
+      });
+    };
+    window.renderAlbum = function () {
+      const leftGrid = document.getElementById("left-page-grid");
+      const rightGrid = document.getElementById("right-page-grid");
+      if (!leftGrid || !rightGrid) return;
+      leftGrid.innerHTML = "";
+      rightGrid.innerHTML = "";
+      const friendsInAlbum = allFriends.filter(
+        (f) => (parseInt(f.album_index, 10) || 1) === currentAlbumIndex,
+      );
+      friendsInAlbum.forEach((friend, index) => {
+        let imgContent =
+          friend.image_data &&
+          friend.image_data !== "None" &&
+          friend.image_data !== "null"
+            ? `<img src="${friend.image_data}">`
+            : `<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.06-2.2.03-1.68 3.37-2.6 5.06-2.6s5.03.92 5.06 2.6C15.8 19.15 14.03 20 12 20z"/></svg>`;
+        let isTranscendental = window.isTranscendentalScore(friend.score);
+        let scoreText = isTranscendental ? "10+" : friend.score;
+        let cleanMsg =
+          friend.message === "None" ? "" : sanitizeString(friend.message);
+        let safeName = sanitizeString(friend.name);
+        let auraClass = isTranscendental ? " transcendental-aura" : "";
+        let dropInClass =
+          newlyAddedFriendId && String(friend.id) === String(newlyAddedFriendId)
+            ? " card-drop-in"
+            : "";
+        const cardHtml = `<div class="person-card${auraClass}${dropInClass}" data-id="${friend.id}" data-name="${safeName}" data-score="${friend.score}" data-message="${cleanMsg}" data-image="${friend.image_data}" data-comm="${friend.comm_score !== undefined && friend.comm_score !== null ? friend.comm_score : ""}" data-trust="${friend.trust_score !== undefined && friend.trust_score !== null ? friend.trust_score : ""}" data-support="${friend.support_score !== undefined && friend.support_score !== null ? friend.support_score : ""}" data-values="${friend.values_score !== undefined && friend.values_score !== null ? friend.values_score : ""}" data-enjoy="${friend.enjoy_score !== undefined && friend.enjoy_score !== null ? friend.enjoy_score : ""}" onclick="openEditModal(this)"><div class="card-washi-tape"></div><div class="mini-heart-badge"><svg viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>${scoreText}</span></div><div class="image-placeholder">${imgContent}</div><div class="name-text">${safeName}</div><button class="message-btn" onclick="event.stopPropagation(); window.openMessageModal(this.parentElement)">MESSAGE</button></div>`;
+        if (index < 6) leftGrid.insertAdjacentHTML("beforeend", cardHtml);
+        else rightGrid.insertAdjacentHTML("beforeend", cardHtml);
+      });
+      newlyAddedFriendId = null;
+      if (friendsInAlbum.length < 12) {
+        const targetGrid = friendsInAlbum.length < 6 ? leftGrid : rightGrid;
+        targetGrid.insertAdjacentHTML(
+          "beforeend",
+          `<div class="add-card" onclick="window.openEditModal(null)"><div class="card-washi-tape"></div>+</div>`,
+        );
+      }
+      const prevBtn = document.getElementById("prev-album-btn");
+      const nextBtn = document.getElementById("next-album-btn");
+      if (currentAlbumIndex === 1) prevBtn.classList.add("disabled");
+      else prevBtn.classList.remove("disabled");
+      if (currentAlbumIndex < maxAlbumIndex) {
+        nextBtn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6 1.41-1.41z"/></svg>`;
+        nextBtn.onclick = () => window.changeAlbum(1);
+        nextBtn.classList.remove("disabled");
+      } else if (currentAlbumIndex === maxAlbumIndex && maxAlbumIndex < 10) {
+        nextBtn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`;
+        nextBtn.onclick = () => window.openAddAlbumModal();
+        nextBtn.classList.remove("disabled");
+      } else {
+        nextBtn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6 1.41-1.41z"/></svg>`;
+        nextBtn.onclick = null;
+        nextBtn.classList.add("disabled");
+      }
+      const nameInput = document.getElementById("album-name-input");
+      if (nameInput)
+        nameInput.value =
+          sanitizeString(albumNames[currentAlbumIndex]) ||
+          `ALBUM ${currentAlbumIndex}`;
+      const trashBtn = document.getElementById("album-trash-btn");
+      if (trashBtn)
+        trashBtn.style.display = maxAlbumIndex <= 1 ? "none" : "flex";
+      window.recalculateValidAlbums();
+      window.syncSessionCache();
+      const canCompareCurrent = window.checkAlbumCanCompare(currentAlbumIndex);
+      const actionLeft = document.getElementById("action-left-container");
+      if (actionLeft) {
+        if (canCompareCurrent)
+          actionLeft.innerHTML = `<a href="/compare/${ownerId}?album=${currentAlbumIndex}&origin=${currentAlbumIndex}" class="primary-btn" id="compare-btn" onclick="window.syncSessionCache();">COMPARE FRIENDS</a>`;
+        else
+          actionLeft.innerHTML = `<button class="primary-btn disabled-btn" onclick="if(typeof playErrorSfx==='function')playErrorSfx();if(typeof showToast==='function')showToast('You need at least two friends with metrics in the same album before you can compare!');">COMPARE FRIENDS</button>`;
+      }
+      const readyBadge = document.getElementById("compare-ready-badge");
+      if (readyBadge)
+        readyBadge.style.display = canCompareCurrent ? "block" : "none";
+      window.filterRoster();
+    };
+    window.changeAlbum = function (dir) {
+      if (isFlipping) return;
+      let newIndex = currentAlbumIndex + dir;
+      if (newIndex < 1 || newIndex > maxAlbumIndex) return;
+      isFlipping = true;
+      if (dir > 0 && typeof playNextSfx === "function") playNextSfx();
+      if (dir < 0 && typeof playPrevSfx === "function") playPrevSfx();
+      const rightGrid = document.getElementById("right-page-grid");
+      const leftGrid = document.getElementById("left-page-grid");
+      if (dir > 0) {
+        if (rightGrid) rightGrid.classList.add("fold-right");
+        setTimeout(() => {
+          currentAlbumIndex = newIndex;
+          sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+          window.renderAlbum();
+          if (rightGrid) rightGrid.classList.remove("fold-right");
+          if (leftGrid) leftGrid.classList.add("unfold-left");
+          setTimeout(() => {
+            if (leftGrid) leftGrid.classList.remove("unfold-left");
+            isFlipping = false;
+          }, 200);
+        }, 200);
+      } else {
+        if (leftGrid) leftGrid.classList.add("fold-left");
+        setTimeout(() => {
+          currentAlbumIndex = newIndex;
+          sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+          window.renderAlbum();
+          if (leftGrid) leftGrid.classList.remove("fold-left");
+          if (rightGrid) rightGrid.classList.add("unfold-right");
+          setTimeout(() => {
+            if (rightGrid) rightGrid.classList.remove("unfold-right");
+            isFlipping = false;
+          }, 200);
+        }, 200);
+      }
+    };
+    window.openAddAlbumModal = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const modal = document.getElementById("addAlbumOverlay");
+      modal.style.zIndex = "var(--z-modal)";
+      modal.style.display = "flex";
+    };
+    window.closeAddAlbumModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("addAlbumOverlay");
+    };
+    window.confirmAddAlbum = async function () {
+      if (typeof playSubmitSfx === "function") playSubmitSfx();
+      maxAlbumIndex++;
+      currentAlbumIndex = maxAlbumIndex;
+      sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+      albumNames[currentAlbumIndex] = `ALBUM ${currentAlbumIndex}`;
+      const book = document.querySelector(".album-book");
+      if (book) {
+        book.classList.remove("album-sheet-insert");
+        void book.offsetWidth;
+        book.classList.add("album-sheet-insert");
+      }
+      window.closeModalWithAnimation("addAlbumOverlay", () => {
+        window.renderAlbum();
+      });
+      try {
+        await fetch("/album/rename", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            owner_id: ownerId,
+            album_index: currentAlbumIndex,
+            album_name: albumNames[currentAlbumIndex],
+          }),
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    window.openDeleteAlbumModal = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const modal = document.getElementById("deleteAlbumOverlay");
+      modal.style.zIndex = "var(--z-modal)";
+      modal.style.display = "flex";
+    };
+    window.closeDeleteAlbumModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      window.closeModalWithAnimation("deleteAlbumOverlay");
+    };
+    window.confirmDeleteAlbum = async function () {
+      window.closeModalWithAnimation("deleteAlbumOverlay");
+      if (typeof playTrashSfx === "function") playTrashSfx();
+      else if (typeof playWhooshSfx === "function") playWhooshSfx();
+      const book = document.querySelector(".album-book");
+      if (book) book.classList.add("snap-disintegrate");
+      const deletedIndex = currentAlbumIndex;
+      allFriends = allFriends.filter(
+        (f) => (parseInt(f.album_index, 10) || 1) !== deletedIndex,
+      );
+      let newAlbumNames = {};
+      let newIndexCounter = 1;
+      for (let i = 1; i <= maxAlbumIndex; i++) {
+        if (i === deletedIndex) continue;
+        newAlbumNames[newIndexCounter] =
+          albumNames[i] || `ALBUM ${newIndexCounter}`;
+        allFriends.forEach((f) => {
+          if ((parseInt(f.album_index, 10) || 1) === i)
+            f.album_index = newIndexCounter;
+        });
+        newIndexCounter++;
+      }
+      Object.keys(albumNames).forEach((k) => delete albumNames[k]);
+      Object.assign(albumNames, newAlbumNames);
+      maxAlbumIndex = Math.max(1, maxAlbumIndex - 1);
+      currentAlbumIndex = Math.max(
+        1,
+        Math.min(deletedIndex - 1, maxAlbumIndex),
+      );
+      sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+      try {
+        await fetch("/album/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            owner_id: ownerId,
+            album_index: deletedIndex,
+          }),
+        });
+      } catch (e) {
+        console.error(e);
+      }
+      setTimeout(() => {
+        if (book) book.classList.remove("snap-disintegrate");
+        window.renderAlbum();
+      }, 750);
+    };
+    window.filterRoster = function () {
+      const queryInput = document.getElementById("roster-search-input");
+      if (!queryInput) return;
+      const query = queryInput.value.toLowerCase();
+      const cards = document.querySelectorAll(".person-card, .add-card");
+      cards.forEach((card) => {
+        if (card.classList.contains("add-card")) {
+          card.style.display = query === "" ? "flex" : "none";
+          return;
+        }
+        const name = card.getAttribute("data-name").toLowerCase();
+        card.style.display = name.includes(query) ? "flex" : "none";
+      });
+    };
+    const albumNameInput = document.getElementById("album-name-input");
+    if (albumNameInput) {
+      albumNameInput.addEventListener("input", (e) => {
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(async () => {
+          try {
+            await fetch("/album/rename", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                owner_id: ownerId,
+                album_index: currentAlbumIndex,
+                album_name: e.target.value,
+              }),
+            });
+            albumNames[currentAlbumIndex] = e.target.value;
+            window.syncSessionCache();
+          } catch (err) {
+            console.error(err);
+          }
+        }, 500);
+      });
+    }
+    window.updateAura = function (metric, val) {
+      const aura = document.getElementById(`aura-${metric}`);
+      let inputId = `sub-${metric}-input`;
+      if (metric === "mini") inputId = "mini-scale";
+      const input = document.getElementById(inputId);
+      if (window.isTranscendentalScore(val)) {
+        if (aura) aura.classList.add("active");
+        if (input) input.parentElement.classList.add("glow-active");
+        if (typeof playMaxScoreSfx === "function") playMaxScoreSfx();
+      } else {
+        if (aura) aura.classList.remove("active");
+        if (input) input.parentElement.classList.remove("glow-active");
+      }
+    };
+    window.syncSubSlidersToUI = function (metrics) {
+      const mappings = ["comm", "trust", "support", "values", "enjoy"];
+      mappings.forEach((m) => {
+        let val =
+          metrics[`${m}_score`] !== null && metrics[`${m}_score`] !== undefined
+            ? metrics[`${m}_score`]
+            : 0;
+        const input = document.getElementById(`sub-${m}-input`);
+        if (input) {
+          input.value = val;
+          document.getElementById(`sub-${m}-val`).textContent =
+            val === 10.5 ? "10+" : val;
+          input.parentElement.style.setProperty(
+            "--value",
+            (val / 10.5) * 100 + "%",
+          );
+          window.updateAura(m, val);
+        }
+      });
+    };
+    window.renderPreviewImage = function () {
+      const prevContainer = document.getElementById("edit-image-preview");
+      const removeBtn = document.getElementById("remove-photo-btn");
+      if (!prevContainer) return;
+      if (
+        currentImageData &&
+        currentImageData !== "None" &&
+        currentImageData !== "null"
+      ) {
+        prevContainer.innerHTML = `<img src="${currentImageData}"><div class="pencil-overlay-badge"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>`;
+        if (removeBtn) removeBtn.style.display = "block";
+      } else {
+        prevContainer.innerHTML = `+`;
+        if (removeBtn) removeBtn.style.display = "none";
+      }
+    };
+    window.removeFriendPhoto = function () {
+      if (
+        !currentImageData ||
+        currentImageData === "None" ||
+        currentImageData === "null"
+      ) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function") showToast("No photo to remove!");
+        return;
+      }
+      currentImageData = null;
+      window.renderPreviewImage();
+      if (typeof playWhooshSfx === "function") playWhooshSfx();
+      if (typeof showToast === "function") showToast("Photo removed!");
+    };
+    window.openEditModal = function (element) {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const parseMetric = (val) => {
+        if (val === 0 || val === "0") return 0;
+        if (
+          val === "None" ||
+          val === "null" ||
+          val === null ||
+          val === "" ||
+          val === undefined
+        )
+          return null;
+        const parsed = parseFloat(val);
+        return isNaN(parsed) ? null : parsed;
+      };
+      if (element) {
+        currentEditingId = element.getAttribute("data-id");
+        document.getElementById("edit-name-input").value =
+          element.getAttribute("data-name");
+        document.getElementById("mini-scale").value =
+          element.getAttribute("data-score");
+        let msg = element.getAttribute("data-message");
+        if (msg === "None") msg = "";
+        document.getElementById("scrapbook-msg-input").value = msg;
+        document.getElementById("hidden-message-store").value = msg;
+        currentImageData = element.getAttribute("data-image");
+        currentSubmetrics.comm_score = parseMetric(
+          element.getAttribute("data-comm"),
+        );
+        currentSubmetrics.trust_score = parseMetric(
+          element.getAttribute("data-trust"),
+        );
+        currentSubmetrics.support_score = parseMetric(
+          element.getAttribute("data-support"),
+        );
+        currentSubmetrics.values_score = parseMetric(
+          element.getAttribute("data-values"),
+        );
+        currentSubmetrics.enjoy_score = parseMetric(
+          element.getAttribute("data-enjoy"),
+        );
+        document.getElementById("delete-profile-btn").style.display = "block";
+        document.getElementById("transfer-btn-row").style.display = "flex";
+      } else {
+        currentEditingId = null;
+        document.getElementById("edit-name-input").value = "";
+        document.getElementById("mini-scale").value = 0;
+        document.getElementById("scrapbook-msg-input").value = "";
+        document.getElementById("hidden-message-store").value = "";
+        currentImageData = null;
+        currentSubmetrics = {
+          comm_score: null,
+          trust_score: null,
+          support_score: null,
+          values_score: null,
+          enjoy_score: null,
+        };
+        document.getElementById("delete-profile-btn").style.display = "none";
+        document.getElementById("transfer-btn-row").style.display = "none";
+      }
+      window.renderPreviewImage();
+      window.syncSubSlidersToUI(currentSubmetrics);
+      window.updateMiniDisplay();
+      setParentModalBackdrop(false);
+      const editOverlay = document.getElementById("editOverlay");
+      editOverlay.style.zIndex = "var(--z-modal)";
+      editOverlay.style.display = "flex";
+      document.getElementById("edit-main-view").style.display = "flex";
+      document.getElementById("edit-slider-view").style.display = "none";
+      const nameInp = document.getElementById("edit-name-input");
+      if (nameInp) {
+        nameInp.focus();
+        nameInp.select();
+      }
+    };
+    window.openMessageModalFromEdit = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      setParentModalBackdrop(true);
+      const msgOverlay = document.getElementById("msgOverlay");
+      msgOverlay.style.zIndex = "var(--z-confirm)";
+      msgOverlay.style.display = "flex";
+      const msgInput = document.getElementById("scrapbook-msg-input");
+      if (msgInput) msgInput.focus();
+    };
+    window.openMessageModal = function (element) {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      if (element) {
+        let msg = element.getAttribute("data-message");
+        if (msg === "None") msg = "";
+        document.getElementById("scrapbook-msg-input").value = msg;
+        document.getElementById("hidden-message-store").value = msg;
+      }
+      const msgOverlay = document.getElementById("msgOverlay");
+      msgOverlay.style.zIndex = "var(--z-confirm)";
+      msgOverlay.style.display = "flex";
+      const msgInput = document.getElementById("scrapbook-msg-input");
+      if (msgInput) msgInput.focus();
+    };
+    window.closeEditModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      window.closeModalWithAnimation("editOverlay");
+    };
+    window.closeMessageModalFully = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      const editOverlay = document.getElementById("editOverlay");
+      if (editOverlay) editOverlay.style.display = "none";
+      window.closeModalWithAnimation("msgOverlay");
+    };
+    window.returnFromMessageModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      const msgOverlay = document.getElementById("msgOverlay");
+      const editOverlay = document.getElementById("editOverlay");
+      const editModal = editOverlay
+        ? editOverlay.querySelector(".edit-modal")
+        : null;
+      if (msgOverlay) msgOverlay.style.display = "none";
+      if (editOverlay) {
+        editOverlay.style.display = "flex";
+        if (editModal) {
+          editModal.classList.remove("view-swap-anim");
+          void editModal.offsetWidth;
+          editModal.classList.add("view-swap-anim");
+        }
+      }
+    };
+    window.closeQuizModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      const editOverlay = document.getElementById("editOverlay");
+      if (editOverlay) editOverlay.style.display = "flex";
+      window.closeModalWithAnimation("quizOverlay");
+    };
+    window.clearNote = function () {
+      if (typeof playWhooshSfx === "function") playWhooshSfx();
+      document.getElementById("scrapbook-msg-input").value = "";
+      document.getElementById("hidden-message-store").value = "";
+    };
+    window.showMiniSlider = function () {
+      if (typeof playClickSfx === "function") playClickSfx();
+      const mainView = document.getElementById("edit-main-view");
+      const sliderView = document.getElementById("edit-slider-view");
+      if (mainView) mainView.style.display = "none";
+      if (sliderView) {
+        sliderView.style.display = "flex";
+        sliderView.classList.remove("view-swap-anim");
+        void sliderView.offsetWidth;
+        sliderView.classList.add("view-swap-anim");
+      }
+      window.updateMiniDisplay();
+    };
+    window.hideMiniSlider = function () {
+      if (typeof playSubmitSfx === "function") playSubmitSfx();
+      const mainView = document.getElementById("edit-main-view");
+      const sliderView = document.getElementById("edit-slider-view");
+      if (sliderView) sliderView.style.display = "none";
+      if (mainView) {
+        mainView.style.display = "flex";
+        mainView.classList.remove("view-swap-anim");
+        void mainView.offsetWidth;
+        mainView.classList.add("view-swap-anim");
+      }
+    };
+    window.openCropModal = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        setParentModalBackdrop(true);
+        const cropOverlay = document.getElementById("cropOverlay");
+        cropOverlay.style.zIndex = "var(--z-confirm)";
+        cropOverlay.style.display = "flex";
+        const imageElement = document.getElementById("cropper-image");
+        imageElement.src = e.target.result;
+        if (cropperInstance) {
+          cropperInstance.destroy();
+          cropperInstance = null;
+        }
+        cropperInstance = new Cropper(imageElement, {
+          aspectRatio: 1,
+          viewMode: 1,
+          dragMode: "move",
+          autoCropArea: 1,
+          background: false,
+          guides: false,
+          toggleDragModeOnDblclick: false,
+        });
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    };
+    window.closeCropModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      const editOverlay = document.getElementById("editOverlay");
+      if (editOverlay) editOverlay.style.display = "flex";
+      window.closeModalWithAnimation("cropOverlay");
+      if (cropperInstance) {
+        cropperInstance.destroy();
+        cropperInstance = null;
+      }
+    };
+    window.applyCrop = function () {
+      if (!cropperInstance) return;
+      if (typeof playShutterSfx === "function") playShutterSfx();
+      else if (typeof playSubmitSfx === "function") playSubmitSfx();
+      const canvas = cropperInstance.getCroppedCanvas({
+        width: 150,
+        height: 150,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: "high",
+      });
+      currentImageData = canvas.toDataURL("image/jpeg", 0.6);
+      window.renderPreviewImage();
+      window.closeCropModal();
+    };
+    window.saveProfile = async function () {
+      const nameInput = document.getElementById("edit-name-input");
+      const name = nameInput ? nameInput.value.trim() : "";
+      if (!name) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function") showToast("Name required!");
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      const saveBtn = document.querySelector("#edit-main-view .success-btn");
+      const origText = saveBtn ? saveBtn.textContent : "DONE";
+      if (saveBtn) {
+        saveBtn.textContent = "SAVING...";
+        saveBtn.disabled = true;
+      }
+      if (typeof playSubmitSfx === "function") playSubmitSfx();
+      const score =
+        parseFloat(document.getElementById("mini-scale").value) || 0;
+      const message =
+        document.getElementById("hidden-message-store").value || "";
+      let isUpdate = !!currentEditingId;
+      let url = isUpdate ? `/roster/update/${currentEditingId}` : "/roster/add";
+      sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+      const payload = {
+        owner_id: ownerId,
+        album_index: currentAlbumIndex,
+        name: name,
+        score: score,
+        message: message,
+        image_data: currentImageData,
+        comm_score: currentSubmetrics.comm_score,
+        trust_score: currentSubmetrics.trust_score,
+        support_score: currentSubmetrics.support_score,
+        values_score: currentSubmetrics.values_score,
+        enjoy_score: currentSubmetrics.enjoy_score,
+      };
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          const returnedId =
+            data.id || currentEditingId || Date.now().toString();
+          if (isUpdate) {
+            let friend = allFriends.find(
+              (f) => String(f.id) === String(currentEditingId),
+            );
+            if (friend) Object.assign(friend, payload);
+          } else {
+            const newFriend = { id: returnedId, ...payload };
+            allFriends.push(newFriend);
+            newlyAddedFriendId = returnedId;
+          }
+          if (typeof showToast === "function") showToast("Friend saved!");
+        } else {
+          if (typeof playErrorSfx === "function") playErrorSfx();
+          if (typeof showToast === "function")
+            showToast(data.message || "Failed to save!");
+        }
+      } catch (e) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+      } finally {
+        if (saveBtn) {
+          saveBtn.textContent = origText;
+          saveBtn.disabled = false;
+        }
+        setParentModalBackdrop(false);
+        window.closeModalWithAnimation("editOverlay", () => {
+          window.renderAlbum();
+        });
+      }
+    };
+    window.deleteProfile = async function () {
+      if (!currentEditingId) return;
+      const idToDelete = currentEditingId;
+      const cardToAnimate = document.querySelector(
+        `.person-card[data-id="${idToDelete}"]`,
+      );
+      setParentModalBackdrop(false);
+      window.closeModalWithAnimation("editOverlay");
+      if (cardToAnimate) cardToAnimate.classList.add("card-peel-out");
+      if (typeof playTrashSfx === "function") playTrashSfx();
+      else if (typeof playWhooshSfx === "function") playWhooshSfx();
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      allFriends = allFriends.filter(
+        (f) => String(f.id) !== String(idToDelete),
+      );
+      try {
+        await fetch(`/roster/delete/${idToDelete}`, { method: "POST" });
+      } catch (e) {
+        console.error(e);
+      }
+      sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+      window.renderAlbum();
+    };
+    window.openTransferModal = function (action) {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      transferActionType = action;
+      setParentModalBackdrop(true);
+      const transferModal = document.getElementById("transferOverlay");
+      transferModal.style.zIndex = "var(--z-confirm)";
+      transferModal.style.display = "flex";
+      document.getElementById("transfer-title").textContent =
+        action === "move" ? "MOVE TO:" : "DUPLICATE TO:";
+      const grid = document.getElementById("transfer-grid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= maxAlbumIndex; i++) {
+        const btn = document.createElement("button");
+        btn.className = "transfer-btn";
+        if (i === currentAlbumIndex && action === "move")
+          btn.classList.add("current-album");
+        const aName = sanitizeString(albumNames[i]) || `ALBUM ${i}`;
+        btn.innerHTML = `<span>${aName}</span>`;
+        btn.onclick = () => window.executeTransfer(i);
+        grid.appendChild(btn);
+      }
+    };
+    window.closeTransferModal = function () {
+      if (typeof playCloseSfx === "function") playCloseSfx();
+      setParentModalBackdrop(false);
+      const transferOverlay = document.getElementById("transferOverlay");
+      const editOverlay = document.getElementById("editOverlay");
+      const editModal = editOverlay
+        ? editOverlay.querySelector(".edit-modal")
+        : null;
+      if (transferOverlay) transferOverlay.style.display = "none";
+      if (editOverlay) {
+        editOverlay.style.display = "flex";
+        if (editModal) {
+          editModal.classList.remove("view-swap-anim");
+          void editModal.offsetWidth;
+          editModal.classList.add("view-swap-anim");
+        }
+      }
+    };
+    function executeCrossfadeAlbumJump(targetIndex, onSwap) {
+      const book = document.querySelector(".album-book");
+      if (book) {
+        book.style.opacity = "0";
+        book.style.transform = "scale(0.98)";
+      }
+      setTimeout(() => {
+        currentAlbumIndex = targetIndex;
+        sessionStorage.setItem("rosterAlbumIndex", currentAlbumIndex);
+        const searchInput = document.getElementById("roster-search-input");
+        if (searchInput) searchInput.value = "";
+        if (onSwap) onSwap();
+        window.renderAlbum();
+        if (book) {
+          book.style.opacity = "1";
+          book.style.transform = "scale(1)";
+          setTimeout(() => {
+            book.style.transition = "";
+            book.style.transform = "";
+          }, 200);
+        }
+      }, 200);
+    }
+    window.executeTransfer = async function (targetAlbumIndex) {
+      const targetAlbumName =
+        sanitizeString(albumNames[targetAlbumIndex]) ||
+        `ALBUM ${targetAlbumIndex}`;
+      if (
+        transferActionType === "move" &&
+        targetAlbumIndex === currentAlbumIndex
+      ) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function")
+          showToast("Cannot move to the same album!");
+        window.closeTransferModal();
+        return;
+      }
+      const targetFriendsCount = allFriends.filter(
+        (f) => (parseInt(f.album_index, 10) || 1) === targetAlbumIndex,
+      ).length;
+      if (targetFriendsCount >= 12) {
+        if (typeof playErrorSfx === "function") playErrorSfx();
+        if (typeof showToast === "function")
+          showToast("Target album is full! (Max 12 friends)");
+        window.closeTransferModal();
+        return;
+      }
+      if (typeof playSubmitSfx === "function") playSubmitSfx();
+      const transferOverlay = document.getElementById("transferOverlay");
+      if (transferOverlay) transferOverlay.style.display = "none";
+      if (transferActionType === "move") {
+        const name =
+          document.getElementById("edit-name-input").value || "Unknown";
+        const score =
+          parseFloat(document.getElementById("mini-scale").value) || 0;
+        const message =
+          document.getElementById("hidden-message-store").value || "";
+        const payload = {
+          owner_id: ownerId,
+          album_index: targetAlbumIndex,
+          name: name,
+          score: score,
+          message: message,
+          image_data: currentImageData,
+          comm_score: currentSubmetrics.comm_score,
+          trust_score: currentSubmetrics.trust_score,
+          support_score: currentSubmetrics.support_score,
+          values_score: currentSubmetrics.values_score,
+          enjoy_score: currentSubmetrics.enjoy_score,
+        };
+        let friend = allFriends.find(
+          (f) => String(f.id) === String(currentEditingId),
+        );
+        if (friend) Object.assign(friend, payload);
+        newlyAddedFriendId = currentEditingId;
+        try {
+          await fetch(`/roster/update/${currentEditingId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+        } catch (e) {
+          console.error(e);
+        }
+        executeCrossfadeAlbumJump(targetAlbumIndex, () => {
+          if (typeof showToast === "function")
+            showToast(`Friend moved to ${targetAlbumName}!`);
+        });
+      } else if (transferActionType === "duplicate") {
+        try {
+          const res = await fetch(`/roster/duplicate/${currentEditingId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ album_index: targetAlbumIndex }),
+          });
+          const data = await res.json();
+          if (data.status === "success") {
+            const orig = allFriends.find(
+              (f) => String(f.id) === String(currentEditingId),
+            );
+            const newCardId = data.new_id || Date.now().toString();
+            if (orig) {
+              const dup = {
+                ...orig,
+                id: newCardId,
+                album_index: targetAlbumIndex,
+              };
+              allFriends.push(dup);
+            }
+            newlyAddedFriendId = newCardId;
+            if (targetAlbumIndex !== currentAlbumIndex) {
+              executeCrossfadeAlbumJump(targetAlbumIndex, () => {
+                if (typeof showToast === "function")
+                  showToast(`Friend duplicated to ${targetAlbumName}!`);
+              });
+            } else {
+              const searchInput = document.getElementById(
+                "roster-search-input",
+              );
+              if (searchInput) searchInput.value = "";
+              window.renderAlbum();
+              if (typeof showToast === "function")
+                showToast(`Friend duplicated to ${targetAlbumName}!`);
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    };
+    let sliderAnimFrame;
+    window.animateMainSlider = function (targetValue) {
+      cancelAnimationFrame(sliderAnimFrame);
+      const scale = document.getElementById("mini-scale");
+      if (!scale) return;
+      const startValue = parseFloat(scale.value) || 0;
+      const diff = targetValue - startValue;
+      if (diff === 0) return;
+      const duration = 250;
+      const startTime = performance.now();
+      function step(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - (1 - progress) * (1 - progress);
+        scale.value = startValue + diff * ease;
+        window.updateMiniDisplay();
+        if (progress < 1) sliderAnimFrame = requestAnimationFrame(step);
+        else {
+          scale.value = targetValue;
+          window.updateMiniDisplay();
+        }
+      }
+      sliderAnimFrame = requestAnimationFrame(step);
+    };
+    window.handleMainSliderManualInput = function () {
+      if (typeof playSliderStepSfx === "function") playSliderStepSfx();
+      window.updateMiniDisplay();
+      window.resetSubMetrics();
+    };
+    let subSliderAnimFrame;
+    window.resetSubMetrics = function () {
+      cancelAnimationFrame(subSliderAnimFrame);
+      const duration = 250;
+      const startTime = performance.now();
+      const starts = {};
+      const mappings = ["comm", "trust", "support", "values", "enjoy"];
+      let allZero = true;
+      mappings.forEach((m) => {
+        const input = document.getElementById(`sub-${m}-input`);
+        if (input) {
+          let val = parseFloat(input.value) || 0;
+          starts[m] = val;
+          if (val > 0) allZero = false;
+        }
+      });
+      if (allZero) return;
+      function step(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - (1 - progress) * (1 - progress);
+        mappings.forEach((m) => {
+          const input = document.getElementById(`sub-${m}-input`);
+          const valDisplay = document.getElementById(`sub-${m}-val`);
+          if (input && valDisplay) {
+            const currentVal = starts[m] * (1 - ease);
+            input.value = currentVal;
+            valDisplay.textContent =
+              currentVal < 0.1
+                ? 0
+                : currentVal % 1 === 0
+                  ? currentVal
+                  : currentVal.toFixed(1);
+            input.parentElement.style.setProperty(
+              "--value",
+              (currentVal / 10.5) * 100 + "%",
+            );
+            window.updateAura(m, currentVal);
+          }
+        });
+        if (progress < 1) subSliderAnimFrame = requestAnimationFrame(step);
+        else
+          mappings.forEach((m) => {
+            const input = document.getElementById(`sub-${m}-input`);
+            const valDisplay = document.getElementById(`sub-${m}-val`);
+            if (input && valDisplay) {
+              input.value = 0;
+              valDisplay.textContent = "0";
+              input.parentElement.style.setProperty("--value", "0%");
+              window.updateAura(m, 0);
+            }
+          });
+      }
+      subSliderAnimFrame = requestAnimationFrame(step);
+    };
+    window.adjustMiniValue = function (amount) {
+      if (typeof playSliderStepSfx === "function") playSliderStepSfx();
+      const scale = document.getElementById("mini-scale");
+      if (!scale) return;
+      let currentValue = parseFloat(scale.value);
+      let newValue;
+      if (currentValue === 10.5 && amount < 0) newValue = 10;
+      else newValue = currentValue + amount;
+      if (newValue < 0) newValue = 0;
+      if (newValue > 10.5) newValue = 10.5;
+      scale.value = newValue;
+      window.updateMiniDisplay();
+      window.resetSubMetrics();
+    };
+    const subMetricsIds = ["comm", "trust", "support", "values", "enjoy"];
+    subMetricsIds.forEach((metric) => {
+      const input = document.getElementById(`sub-${metric}-input`);
+      const valDisplay = document.getElementById(`sub-${metric}-val`);
+      if (input && valDisplay) {
+        input.addEventListener("input", (e) => {
+          if (typeof playSliderStepSfx === "function") playSliderStepSfx();
+          const val = parseFloat(e.target.value);
+          valDisplay.textContent = val === 10.5 ? "10+" : val;
+          input.parentElement.style.setProperty(
+            "--value",
+            (val / 10.5) * 100 + "%",
+          );
+          window.updateAura(metric, val);
+          currentSubmetrics[`${metric}_score`] = val;
+          let sum = 0;
+          subMetricsIds.forEach((m) => {
+            sum += parseFloat(document.getElementById(`sub-${m}-input`).value);
+          });
+          let avg = sum / 5;
+          let finalScore = Math.round(avg * 2) / 2;
+          window.animateMainSlider(finalScore);
+        });
+      }
+    });
+    window.updateMiniDisplay = function () {
+      const scaleEl = document.getElementById("mini-scale");
+      if (!scaleEl) return;
+      const scaleValue = parseFloat(scaleEl.value);
+      const display = document.getElementById("mini-score-display");
+      const statusText = document.getElementById("mini-dynamic-status");
+      if (scaleValue === 10.5) display.textContent = "10+";
+      else
+        display.textContent =
+          scaleValue % 1 === 0 ? scaleValue.toString() : scaleValue.toFixed(1);
+      if (scaleValue <= 3.5) statusText.textContent = "Are we even friends?";
+      else if (scaleValue <= 6.5)
+        statusText.textContent = "We know each other, a bit...";
+      else if (scaleValue <= 9.5)
+        statusText.textContent = "Okay, we're actually friends.";
+      else if (scaleValue === 10)
+        statusText.textContent = "I'm your ride or die? I'm honored.";
+      else if (scaleValue <= 10.5)
+        statusText.textContent =
+          "Alright, I get it. I'm THE person in your life.";
+      let percentage = (scaleValue / 10.5) * 100;
+      scaleEl.parentElement.style.setProperty("--value", percentage + "%");
+      window.updateAura("mini", scaleValue);
+    };
+    window.renderInternalQuiz = function () {
+      const container = document.getElementById("internal-quiz-steps");
+      if (!container) return;
+      container.innerHTML = "";
+      const categories = [
+        "Communication",
+        "Communication",
+        "Communication",
+        "Trust",
+        "Trust",
+        "Trust",
+        "Support",
+        "Support",
+        "Support",
+        "Values",
+        "Values",
+        "Values",
+        "Enjoyment",
+        "Enjoyment",
+        "Enjoyment",
+      ];
+      if (typeof quizMatrix === "undefined") return;
+      quizMatrix.forEach((qData, idx) => {
+        const stepNum = idx + 1;
+        const stepDiv = document.createElement("div");
+        stepDiv.className = "question-step" + (stepNum === 1 ? " active" : "");
+        stepDiv.id = `quiz-step-${stepNum}`;
+        let optionsHtml = "";
+        Object.keys(qData.a).forEach((valKey) => {
+          optionsHtml += `<label class="radio-label"><input type="radio" name="iq${stepNum}" value="${valKey}"><span class="custom-radio"></span><span class="option-text">${qData.a[valKey]}</span></label>`;
+        });
+        stepDiv.innerHTML = `<div class="category-title">${categories[idx]}</div><h2 class="quiz-title">${qData.q}</h2>${optionsHtml}`;
+        container.appendChild(stepDiv);
+      });
+      document.querySelectorAll('input[type="radio"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          if (typeof playClickSfx === "function") playClickSfx();
+          window.validateInternalQuizStep();
+        });
+      });
+    };
+    window.openInternalQuiz = function () {
+      if (typeof playModalOpenSfx === "function") playModalOpenSfx();
+      setParentModalBackdrop(true);
+      const quizOverlay = document.getElementById("quizOverlay");
+      quizOverlay.style.zIndex = "var(--z-confirm)";
+      quizOverlay.style.display = "flex";
+      qStep = 1;
+      window.updateQuizUI();
+      document
+        .querySelectorAll('input[type="radio"]')
+        .forEach((radio) => (radio.checked = false));
+    };
+    const quizPrevBtn = document.getElementById("quiz-prev-btn");
+    const quizNextBtn = document.getElementById("quiz-next-btn");
+    window.updateQuizUI = function () {
+      for (let i = 1; i <= 15; i++) {
+        const stepEl = document.getElementById(`quiz-step-${i}`);
+        if (stepEl) stepEl.classList.remove("active");
+      }
+      const activeStep = document.getElementById(`quiz-step-${qStep}`);
+      if (activeStep) activeStep.classList.add("active");
+      if (quizPrevBtn) quizPrevBtn.disabled = qStep === 1;
+      if (quizNextBtn)
+        quizNextBtn.textContent = qStep === 15 ? "Calculate" : "Next";
+      window.validateInternalQuizStep();
+    };
+    window.validateInternalQuizStep = function () {
+      const currentSelected = document.querySelector(
+        `input[name="iq${qStep}"]:checked`,
+      );
+      if (quizNextBtn) quizNextBtn.disabled = !currentSelected;
+    };
+    if (quizPrevBtn) {
+      quizPrevBtn.addEventListener("click", () => {
+        if (qStep > 1) {
+          if (typeof playPrevSfx === "function") playPrevSfx();
+          qStep--;
+          window.updateQuizUI();
+        }
+      });
+    }
+    if (quizNextBtn) {
+      quizNextBtn.addEventListener("click", () => {
+        if (qStep < 15) {
+          if (typeof playNextSfx === "function") playNextSfx();
+          qStep++;
+          window.updateQuizUI();
+        } else {
+          if (typeof playSubmitSfx === "function") playSubmitSfx();
+          let commSum = 0,
+            trustSum = 0,
+            supportSum = 0,
+            valuesSum = 0,
+            enjoySum = 0;
+          for (let i = 1; i <= 15; i++) {
+            const valEl = document.querySelector(
+              `input[name="iq${i}"]:checked`,
+            );
+            const val = valEl ? parseFloat(valEl.value) : 0;
+            if (i <= 3) commSum += val;
+            else if (i <= 6) trustSum += val;
+            else if (i <= 9) supportSum += val;
+            else if (i <= 12) valuesSum += val;
+            else enjoySum += val;
+          }
+          currentSubmetrics.comm_score = Math.round((commSum / 3) * 2) / 2;
+          currentSubmetrics.trust_score = Math.round((trustSum / 3) * 2) / 2;
+          currentSubmetrics.support_score =
+            Math.round((supportSum / 3) * 2) / 2;
+          currentSubmetrics.values_score = Math.round((valuesSum / 3) * 2) / 2;
+          currentSubmetrics.enjoy_score = Math.round((enjoySum / 3) * 2) / 2;
+          window.syncSubSlidersToUI(currentSubmetrics);
+          let sum =
+            currentSubmetrics.comm_score +
+            currentSubmetrics.trust_score +
+            currentSubmetrics.support_score +
+            currentSubmetrics.values_score +
+            currentSubmetrics.enjoy_score;
+          let avg = sum / 5;
+          let finalScore = Math.round(avg * 2) / 2;
+          document.getElementById("mini-scale").value = finalScore;
+          setParentModalBackdrop(false);
+          const editOverlay = document.getElementById("editOverlay");
+          if (editOverlay) editOverlay.style.display = "flex";
+          window.closeModalWithAnimation("quizOverlay", () => {
+            window.updateMiniDisplay();
+          });
+        }
+      });
+    }
+
+    if (window.rosterKeydownHandler) {
+      document.removeEventListener("keydown", window.rosterKeydownHandler);
+    }
+    window.rosterKeydownHandler = function (e) {
+      const book = document.querySelector(".album-book");
+      if (!book || !document.body.contains(book)) return;
+      if (e.key !== "Enter") return;
+      const addAlbumOverlay = document.getElementById("addAlbumOverlay");
+      if (
+        addAlbumOverlay &&
+        addAlbumOverlay.style.display !== "none" &&
+        addAlbumOverlay.style.display !== ""
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.confirmAddAlbum();
+        return;
+      }
+      const deleteAlbumOverlay = document.getElementById("deleteAlbumOverlay");
+      if (
+        deleteAlbumOverlay &&
+        deleteAlbumOverlay.style.display !== "none" &&
+        deleteAlbumOverlay.style.display !== ""
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.confirmDeleteAlbum();
+        return;
+      }
+      const cropOverlay = document.getElementById("cropOverlay");
+      if (
+        cropOverlay &&
+        cropOverlay.style.display !== "none" &&
+        cropOverlay.style.display !== ""
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.applyCrop();
+        return;
+      }
+      const msgOverlay = document.getElementById("msgOverlay");
+      const editOverlay = document.getElementById("editOverlay");
+      if (
+        msgOverlay &&
+        msgOverlay.style.display !== "none" &&
+        msgOverlay.style.display !== ""
+      ) {
+        const activeEl = document.activeElement;
+        const isMsgInput = activeEl && activeEl.id === "scrapbook-msg-input";
+        if (isMsgInput) {
+          if (e.shiftKey) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          activeEl.blur();
+        } else {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          window.returnFromMessageModal();
+        }
+        return;
+      }
+      if (
+        editOverlay &&
+        editOverlay.style.display !== "none" &&
+        editOverlay.style.display !== ""
+      ) {
+        const mainView = document.getElementById("edit-main-view");
+        const sliderView = document.getElementById("edit-slider-view");
+        if (
+          sliderView &&
+          sliderView.style.display !== "none" &&
+          sliderView.style.display !== ""
+        ) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          window.hideMiniSlider();
+          return;
+        }
+        if (
+          mainView &&
+          mainView.style.display !== "none" &&
+          mainView.style.display !== ""
+        ) {
+          const activeEl = document.activeElement;
+          const isNameInput = activeEl && activeEl.id === "edit-name-input";
+          if (isNameInput) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            activeEl.blur();
+          } else {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.saveProfile();
+          }
+        }
+      }
+    };
+    document.addEventListener("keydown", window.rosterKeydownHandler);
+    window.renderAlbum();
+    window.renderInternalQuiz();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", window.initRosterPage);
+  } else {
+    window.initRosterPage();
+  }
+</script>
+{% endblock %}
