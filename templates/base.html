@@ -9,6 +9,8 @@
         window.savedTheme || localStorage.getItem("theme") || "light";
       document.documentElement.setAttribute("data-theme", savedTheme);
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@400;700;900&display=swap"
       rel="stylesheet"
@@ -91,7 +93,14 @@
     </svg>
 
     <div class="top-bar">
-      <div class="theme-switch-wrapper" onclick="toggleTheme()">
+      <div
+        class="theme-switch-wrapper"
+        role="button"
+        tabindex="0"
+        aria-label="Toggle color theme"
+        onclick="toggleTheme()"
+        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleTheme(); }"
+      >
         <div class="theme-switch" id="theme-switch">
           <div class="cloud cloud-1"></div>
           <div class="cloud cloud-2"></div>
@@ -137,12 +146,16 @@
       {% block content %}{% endblock %}
     </main>
 
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <div
       class="turntable-widget"
       id="turntable-widget"
+      role="button"
+      tabindex="0"
+      aria-label="Open sound controls"
       onclick="openSoundModal()"
+      onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSoundModal(); }"
     >
       <div class="vinyl-record" id="turntable-record">
         <div class="vinyl-grooves"></div>
