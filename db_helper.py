@@ -1,10 +1,16 @@
 import os
 import sqlite3
 import json
+import logging
 import datetime
 import image_utils
 
-DATABASE = 'scrapbook.db'
+logger = logging.getLogger(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get('DATA_DIR') or BASE_DIR
+os.makedirs(DATA_DIR, exist_ok=True)
+DATABASE = os.environ.get('DATABASE_PATH') or os.path.join(DATA_DIR, 'scrapbook.db')
 
 def get_db_connection():
     conn = sqlite3.connect(DATABASE)
@@ -13,7 +19,7 @@ def get_db_connection():
     return conn
 
 def init_db():
-    schema_path = 'schema.sql'
+    schema_path = os.path.join(BASE_DIR, 'schema.sql')
     if os.path.exists(schema_path):
         with open(schema_path, 'r', encoding='utf-8') as f:
             schema_sql = f.read()
@@ -354,6 +360,7 @@ def insert_rating(target_id, score, rater_name, rater_message, comm_score, trust
         
         conn.commit()
     except Exception:
+        logger.exception('Failed to insert rating for target %s', target_id)
         return False
     finally:
         conn.close()

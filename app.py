@@ -40,6 +40,13 @@ def clean_rate_limits():
 def get_session_user_id():
     return request.cookies.get('user_id')
 
+def is_valid_user_id(value):
+    try:
+        uuid.UUID(str(value))
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return True
+
 def require_session_owner(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -172,10 +179,16 @@ def toggle_streak_color():
 
 @app.route('/rate/<target_id>')
 def rate_friend(target_id):
+    if not is_valid_user_id(target_id):
+        return redirect(url_for('home'))
+    db_helper.ensure_user_exists(target_id)
     return render_template('rate_friend.html', target_id=target_id)
 
 @app.route('/quiz/<target_id>')
 def take_quiz(target_id):
+    if not is_valid_user_id(target_id):
+        return redirect(url_for('home'))
+    db_helper.ensure_user_exists(target_id)
     return render_template('quiz.html', target_id=target_id)
 
 @app.route('/submit', methods=['POST'])
@@ -204,6 +217,11 @@ def submit_score():
     
     if not target_id:
         return jsonify({'status': 'error', 'message': 'Target ID Required'}), 400
+
+    if not is_valid_user_id(target_id):
+        return jsonify({'status': 'error', 'message': 'Invalid Target ID'}), 400
+
+    db_helper.ensure_user_exists(target_id)
     
     comm_score = clamp_value(data.get('comm_score'), allow_none=True)
     trust_score = clamp_value(data.get('trust_score'), allow_none=True)
