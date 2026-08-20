@@ -5,6 +5,12 @@ import logging
 import datetime
 import image_utils
 
+try:
+    import psycopg2
+    import psycopg2.extras
+except ImportError:
+    psycopg2 = None
+
 logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -12,14 +18,62 @@ DATA_DIR = os.environ.get('DATA_DIR') or BASE_DIR
 os.makedirs(DATA_DIR, exist_ok=True)
 DATABASE = os.environ.get('DATABASE_PATH') or os.path.join(DATA_DIR, 'scrapbook.db')
 
+DATABASE_URL = os.environ.get('DATABASE_URL')
+USE_POSTGRES = bool(DATABASE_URL)
+
+class Connection:
+    """Thin wrapper so the same SQL runs on SQLite (local) and Postgres (hosted)."""
+
+    def __init__(self):
+        if USE_POSTGRES:
+            if psycopg2 is None:
+                raise RuntimeError('DATABASE_URL is set but psycopg2 is not installed')
+            self._raw = psycopg2.connect(DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
+        else:
+            self._raw = sqlite3.connect(DATABASE)
+            self._raw.row_factory = sqlite3.Row
+            self._raw.execute("PRAGMA foreign_keys = ON;")
+
+    def execute(self, sql, params=()):
+        if USE_POSTGRES:
+            cursor = self._raw.cursor()
+            cursor.execute(sql.replace('?', '%s'), params)
+            return cursor
+        return self._raw.execute(sql, params)
+
+    def insert_returning_id(self, sql, params=()):
+        if USE_POSTGRES:
+            return self.execute(sql + ' RETURNING id', params).fetchone()['id']
+        return self.execute(sql, params).lastrowid
+
+    def executescript(self, script):
+        if USE_POSTGRES:
+            self._raw.cursor().execute(script)
+        else:
+            self._raw.executescript(script)
+
+    def commit(self):
+        self._raw.commit()
+
+    def close(self):
+        self._raw.close()
+
 def get_db_connection():
-    conn = sqlite3.connect(DATABASE)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+    return Connection()
+
+def row_to_dict(row):
+    """Postgres returns datetime objects where SQLite returns strings; templates expect strings."""
+    result = dict(row)
+    for key, value in result.items():
+        if isinstance(value, datetime.datetime):
+            result[key] = value.strftime('%Y-%m-%d %H:%M:%S')
+        elif isinstance(value, datetime.date):
+            result[key] = value.isoformat()
+    return result
 
 def init_db():
-    schema_path = os.path.join(BASE_DIR, 'schema.sql')
+    schema_file = 'schema_postgres.sql' if USE_POSTGRES else 'schema.sql'
+    schema_path = os.path.join(BASE_DIR, schema_file)
     if os.path.exists(schema_path):
         with open(schema_path, 'r', encoding='utf-8') as f:
             schema_sql = f.read()
@@ -89,8 +143,8 @@ def ensure_user_exists(user_id):
         user = conn.execute('SELECT user_id FROM users WHERE user_id = ?', (user_id,)).fetchone()
         today = datetime.date.today()
         if not user:
-            conn.execute('INSERT INTO users (user_id, last_login_date, last_restore_reset_month) VALUES (?, ?, ?)', (user_id, today.isoformat(), today.month))
-            conn.execute('INSERT INTO albums (owner_id, album_index, album_name) VALUES (?, 1, ?)', (user_id, 'ALBUM 1'))
+            conn.execute('INSERT INTO users (user_id, last_login_date, last_restore_reset_month) VALUES (?, ?, ?) ON CONFLICT (user_id) DO NOTHING', (user_id, today.isoformat(), today.month))
+            conn.execute('INSERT INTO albums (owner_id, album_index, album_name) VALUES (?, 1, ?) ON CONFLICT (owner_id, album_index) DO NOTHING', (user_id, 'ALBUM 1'))
             conn.commit()
         else:
             user_exists = True
@@ -108,7 +162,7 @@ def get_user_profile(user_id):
         if not user:
             return None
         
-        profile = dict(user)
+        profile = row_to_dict(user)
         ratings = conn.execute('SELECT * FROM ratings WHERE target_id = ?', (user_id,)).fetchall()
         roster = conn.execute('SELECT * FROM roster WHERE owner_id = ?', (user_id,)).fetchall()
         albums = conn.execute('SELECT * FROM albums WHERE owner_id = ?', (user_id,)).fetchall()
@@ -230,7 +284,7 @@ def get_user_notifications(user_id):
     conn = get_db_connection()
     try:
         rows = conn.execute('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC', (user_id,)).fetchall()
-        return [dict(r) for r in rows]
+        return [row_to_dict(r) for r in rows]
     finally:
         conn.close()
 
@@ -377,7 +431,7 @@ def get_dashboard_results(target_id):
     
     results = []
     for r in rows:
-        row_dict = dict(r)
+        row_dict = row_to_dict(r)
         quiz_data = row_dict.get('quiz_data')
         if isinstance(quiz_data, str) and quiz_data.strip():
             try:
@@ -394,7 +448,7 @@ def get_roster_friends(owner_id):
     conn = get_db_connection()
     try:
         rows = conn.execute('SELECT * FROM roster WHERE owner_id = ? ORDER BY id ASC', (owner_id,)).fetchall()
-        return [dict(r) for r in rows]
+        return [row_to_dict(r) for r in rows]
     finally:
         conn.close()
 
@@ -402,7 +456,7 @@ def get_roster_friend(item_id):
     conn = get_db_connection()
     try:
         row = conn.execute('SELECT * FROM roster WHERE id = ?', (item_id,)).fetchone()
-        return dict(row) if row else None
+        return row_to_dict(row) if row else None
     finally:
         conn.close()
 
@@ -448,13 +502,13 @@ def check_and_notify_album_capacity(owner_id, album_index):
 def insert_roster_friend(owner_id, album_index, name, score, message, safe_image_path, comm_score, trust_score, support_score, values_score, enjoy_score):
     conn = get_db_connection()
     try:
-        cursor = conn.execute('''
+        new_id = conn.insert_returning_id('''
             INSERT INTO roster (owner_id, album_index, name, score, message, image_data, comm_score, trust_score, support_score, values_score, enjoy_score)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (owner_id, album_index, name, score, message, safe_image_path, comm_score, trust_score, support_score, values_score, enjoy_score))
         conn.commit()
-        new_id = cursor.lastrowid
     except Exception:
+        logger.exception('Failed to insert roster friend for owner %s', owner_id)
         return None
     finally:
         conn.close()
@@ -562,7 +616,7 @@ def get_roster_friends_with_metrics(owner_id):
             WHERE owner_id = ? AND (comm_score IS NOT NULL OR trust_score IS NOT NULL OR support_score IS NOT NULL OR values_score IS NOT NULL OR enjoy_score IS NOT NULL)
             ORDER BY id ASC
         ''', (owner_id,)).fetchall()
-        return [dict(r) for r in rows]
+        return [row_to_dict(r) for r in rows]
     finally:
         conn.close()
 
