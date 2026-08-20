@@ -2590,20 +2590,22 @@
         cropOverlay.style.zIndex = "var(--z-confirm)";
         cropOverlay.style.display = "flex";
         const imageElement = document.getElementById("cropper-image");
-        imageElement.src = e.target.result;
         if (cropperInstance) {
           cropperInstance.destroy();
           cropperInstance = null;
         }
-        cropperInstance = new Cropper(imageElement, {
-          aspectRatio: 1,
-          viewMode: 1,
-          dragMode: "move",
-          autoCropArea: 1,
-          background: false,
-          guides: false,
-          toggleDragModeOnDblclick: false,
-        });
+        imageElement.onload = function () {
+          cropperInstance = new Cropper(imageElement, {
+            aspectRatio: 1,
+            viewMode: 1,
+            dragMode: "move",
+            autoCropArea: 1,
+            background: false,
+            guides: false,
+            toggleDragModeOnDblclick: false,
+          });
+        };
+        imageElement.src = e.target.result;
       };
       reader.readAsDataURL(file);
       event.target.value = "";
