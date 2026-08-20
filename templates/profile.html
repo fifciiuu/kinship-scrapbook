@@ -1084,19 +1084,21 @@
         cropModal.style.zIndex = "var(--z-confirm)";
         cropModal.style.display = "flex";
         const img = document.getElementById("profile-cropper-img");
-        img.src = e.target.result;
         if (cropper) {
           cropper.destroy();
           cropper = null;
         }
-        cropper = new Cropper(img, {
-          aspectRatio: 1,
-          viewMode: 1,
-          dragMode: "move",
-          autoCropArea: 1,
-          background: false,
-          guides: false,
-        });
+        img.onload = function () {
+          cropper = new Cropper(img, {
+            aspectRatio: 1,
+            viewMode: 1,
+            dragMode: "move",
+            autoCropArea: 1,
+            background: false,
+            guides: false,
+          });
+        };
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
       event.target.value = "";
